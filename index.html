@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>나의 일기장 - 4단계</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root {
+    --paper: #f6f3ec;
+    --ink: #2b2e33;
+    --ink-soft: #6b6f76;
+    --accent: #5b7c99;
+    --accent-soft: #dfe8ee;
+    --line: #d8d2c4;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    display: flex;
+    justify-content: center;
+    padding: 48px 20px;
+  }
+
+  .page { width: 100%; max-width: 560px; }
+
+  header { margin-bottom: 32px; }
+
+  h1 {
+    font-family: Georgia, "Nanum Myeongjo", serif;
+    font-size: 32px;
+    margin: 0 0 4px 0;
+    letter-spacing: -0.5px;
+  }
+
+  .subtitle { color: var(--ink-soft); font-size: 14px; }
+
+  .write-box {
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 32px;
+  }
+
+  .date-label {
+    font-size: 13px;
+    color: var(--accent);
+    font-weight: 600;
+    margin-bottom: 10px;
+  }
+
+  textarea {
+    width: 100%;
+    min-height: 120px;
+    border: none;
+    outline: none;
+    resize: vertical;
+    font-size: 15px;
+    line-height: 1.6;
+    font-family: inherit;
+    color: var(--ink);
+  }
+
+  .actions { display: flex; justify-content: flex-end; margin-top: 12px; }
+
+  button {
+    background: var(--accent);
+    color: white;
+    border: none;
+    padding: 9px 18px;
+    border-radius: 6px;
+    font-size: 14px;
+    cursor: pointer;
+    font-weight: 600;
+  }
+
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  button:hover:not(:disabled) { opacity: 0.9; }
+
+  .entries-title {
+    font-size: 13px;
+    color: var(--ink-soft);
+    margin-bottom: 12px;
+    font-weight: 600;
+  }
+
+  .entry {
+    background: white;
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--accent);
+    border-radius: 6px;
+    padding: 16px;
+    margin-bottom: 12px;
+  }
+
+  .entry-date {
+    font-size: 12px;
+    color: var(--accent);
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+
+  .entry-text { font-size: 14px; line-height: 1.6; white-space: pre-wrap; }
+
+  .entry-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+
+  .entry-actions { display: flex; gap: 6px; }
+
+  .icon-btn {
+    background: none;
+    color: var(--ink-soft);
+    border: 1px solid var(--line);
+    padding: 3px 10px;
+    font-size: 12px;
+    font-weight: 500;
+    border-radius: 5px;
+  }
+
+  .icon-btn:hover:not(:disabled) { background: var(--accent-soft); color: var(--accent); opacity: 1; }
+
+  .icon-btn.danger:hover:not(:disabled) { background: #fbe4e4; color: #b3454a; }
+
+  .edit-textarea {
+    width: 100%;
+    min-height: 90px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 8px;
+    font-size: 14px;
+    line-height: 1.6;
+    font-family: inherit;
+    color: var(--ink);
+    margin-bottom: 8px;
+  }
+
+  .empty {
+    color: var(--ink-soft);
+    font-size: 14px;
+    text-align: center;
+    padding: 24px 0;
+  }
+
+  .notice {
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: 13px;
+    padding: 10px 14px;
+    border-radius: 6px;
+    margin-bottom: 24px;
+  }
+
+  .auth-box {
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 24px;
+  }
+
+  .auth-title {
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 16px;
+  }
+
+  .auth-box input {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    font-size: 14px;
+    font-family: inherit;
+    margin-bottom: 10px;
+    outline: none;
+  }
+
+  .auth-box input:focus { border-color: var(--accent); }
+
+  .auth-actions { display: flex; gap: 8px; margin-top: 4px; }
+
+  .auth-actions button { flex: 1; }
+
+  .btn-secondary {
+    background: white;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+  }
+
+  .auth-error {
+    color: #b3454a;
+    font-size: 13px;
+    margin-bottom: 10px;
+    display: none;
+  }
+
+  .topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+  }
+
+  .user-email { font-size: 13px; color: var(--ink-soft); }
+
+  .logout-btn {
+    background: none;
+    color: var(--ink-soft);
+    border: 1px solid var(--line);
+    font-size: 12px;
+    padding: 6px 12px;
+  }
+
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+
+<div class="page">
+  <header>
+    <h1>나의 일기장</h1>
+    <div class="subtitle">오늘 하루는 어땠나요?</div>
+  </header>
+
+  <div class="notice">
+    ✅ 이제 로그인해야 내 일기를 쓰고 볼 수 있어요.
+  </div>
+
+  <!-- 로그인 전에만 보이는 화면 -->
+  <div id="authSection" class="auth-box">
+    <div class="auth-title">로그인 / 회원가입</div>
+    <div class="auth-error" id="authError"></div>
+    <input type="email" id="authEmail" placeholder="이메일" autocomplete="email">
+    <input type="password" id="authPassword" placeholder="비밀번호 (6자 이상)" autocomplete="current-password">
+    <div class="auth-actions">
+      <button id="loginBtn">로그인</button>
+      <button id="signupBtn" class="btn-secondary">회원가입</button>
+    </div>
+  </div>
+
+  <!-- 로그인 후에만 보이는 화면 -->
+  <div id="appSection" class="hidden">
+    <div class="topbar">
+      <div class="user-email" id="userEmail"></div>
+      <button id="logoutBtn" class="logout-btn">로그아웃</button>
+    </div>
+
+    <div class="write-box">
+      <div class="date-label" id="today"></div>
+      <textarea id="entryText" placeholder="오늘 있었던 일을 적어보세요..."></textarea>
+      <div class="actions">
+        <button id="saveBtn">저장하기</button>
+      </div>
+    </div>
+
+    <div class="entries-title">지금까지 쓴 일기</div>
+    <div id="entryList">
+      <div class="empty">불러오는 중...</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ===== 1. Supabase 연결하기 =====
+  // url: 내 Supabase 프로젝트 주소
+  // key: "publishable key" - 브라우저(프론트엔드)에 노출되어도 되는 공개 키
+  //      (RLS 정책이 실제 접근 권한을 통제하기 때문에 안전해요)
+  const SUPABASE_URL = 'https://rhegdnemyhaffywayjyv.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_c25jBQKlzGxEBRLVAblmkQ_MPM2kIxS';
+
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  // ===== 2. 오늘 날짜 표시 =====
+  const todayEl = document.getElementById('today');
+  const today = new Date();
+  todayEl.textContent = today.getFullYear() + '년 ' + (today.getMonth() + 1) + '월 ' + today.getDate() + '일';
+
+  const entryText = document.getElementById('entryText');
+  const saveBtn = document.getElementById('saveBtn');
+  const entryList = document.getElementById('entryList');
+
+  // ===== 2-1. 로그인 관련 화면 요소들 =====
+  const authSection = document.getElementById('authSection');
+  const appSection = document.getElementById('appSection');
+  const authEmail = document.getElementById('authEmail');
+  const authPassword = document.getElementById('authPassword');
+  const authError = document.getElementById('authError');
+  const loginBtn = document.getElementById('loginBtn');
+  const signupBtn = document.getElementById('signupBtn');
+  const logoutBtn = document.getElementById('logoutBtn');
+  const userEmail = document.getElementById('userEmail');
+
+  function showError(message) {
+    authError.textContent = message;
+    authError.style.display = 'block';
+  }
+
+  function clearError() {
+    authError.style.display = 'none';
+    authError.textContent = '';
+  }
+
+  // 로그인 상태에 따라 화면을 통째로 전환한다
+  function showLoggedIn(user) {
+    authSection.classList.add('hidden');
+    appSection.classList.remove('hidden');
+    userEmail.textContent = user.email;
+    loadEntries();
+  }
+
+  function showLoggedOut() {
+    authSection.classList.remove('hidden');
+    appSection.classList.add('hidden');
+    authEmail.value = '';
+    authPassword.value = '';
+  }
+
+  // ===== 2-2. 회원가입 =====
+  signupBtn.addEventListener('click', async function () {
+    clearError();
+    const { data, error } = await sb.auth.signUp({
+      email: authEmail.value.trim(),
+      password: authPassword.value
+    });
+
+    if (error) {
+      showError(error.message);
+      return;
+    }
+
+    // 이메일 인증이 켜져 있으면 session이 없다 (메일함 확인이 필요하다는 뜻)
+    if (!data.session) {
+      showError('가입 완료! 이메일 인증이 켜져있다면 메일함에서 인증 후 로그인해주세요.');
+      return;
+    }
+
+    showLoggedIn(data.user);
+  });
+
+  // ===== 2-3. 로그인 =====
+  loginBtn.addEventListener('click', async function () {
+    clearError();
+    const { data, error } = await sb.auth.signInWithPassword({
+      email: authEmail.value.trim(),
+      password: authPassword.value
+    });
+
+    if (error) {
+      showError(error.message);
+      return;
+    }
+
+    showLoggedIn(data.user);
+  });
+
+  // ===== 2-4. 로그아웃 =====
+  logoutBtn.addEventListener('click', async function () {
+    await sb.auth.signOut();
+    showLoggedOut();
+  });
+
+  // ===== 2-5. 페이지를 새로고침해도 로그인 상태가 유지되는지 확인 =====
+  // supabase-js가 브라우저에 로그인 정보를 기억해뒀다가, 페이지가 열릴 때 세션이 있는지 확인해준다
+  async function checkSession() {
+    const { data } = await sb.auth.getSession();
+    if (data.session) {
+      showLoggedIn(data.session.user);
+    } else {
+      showLoggedOut();
+    }
+  }
+
+  checkSession();
+
+  // ===== 3. 화면에 일기 목록 그리기 =====
+  // currentEntries: 마지막으로 불러온 일기 목록을 기억해뒀다가, 편집모드 전환 등
+  //                 다시 DB를 안 불러도 될 때 재사용한다.
+  // editingId: 지금 "수정 중"인 일기의 id. 없으면 null.
+  let currentEntries = [];
+  let editingId = null;
+
+  function renderEntries(entries) {
+    currentEntries = entries;
+
+    if (!entries || entries.length === 0) {
+      entryList.innerHTML = '<div class="empty">아직 쓴 일기가 없어요.</div>';
+      return;
+    }
+
+    const html = entries
+      .map(function (entry) {
+        const d = new Date(entry.created_at);
+        const dateStr = d.getFullYear() + '년 ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일';
+
+        // 지금 수정 중인 카드라면 -> textarea + 저장/취소 버튼을 보여준다
+        if (entry.id === editingId) {
+          return (
+            '<div class="entry">' +
+              '<div class="entry-date">' + dateStr + '</div>' +
+              '<textarea class="edit-textarea" data-edit-input="' + entry.id + '">' + entry.content + '</textarea>' +
+              '<div class="entry-actions">' +
+                '<button class="icon-btn" data-save="' + entry.id + '">저장</button>' +
+                '<button class="icon-btn" data-cancel="' + entry.id + '">취소</button>' +
+              '</div>' +
+            '</div>'
+          );
+        }
+
+        // 평소에는 -> 내용 + 수정/삭제 버튼을 보여준다
+        return (
+          '<div class="entry">' +
+            '<div class="entry-top">' +
+              '<div class="entry-date">' + dateStr + '</div>' +
+              '<div class="entry-actions">' +
+                '<button class="icon-btn" data-edit="' + entry.id + '">수정</button>' +
+                '<button class="icon-btn danger" data-delete="' + entry.id + '">삭제</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="entry-text">' + entry.content + '</div>' +
+          '</div>'
+        );
+      })
+      .join('');
+
+    entryList.innerHTML = html;
+  }
+
+  // ===== 4. DB에서 일기 목록 불러오기 (READ) =====
+  async function loadEntries() {
+    // 'diaries' 테이블에서 모든 컬럼(*)을, 최신순으로 정렬해서 가져온다
+    const { data, error } = await sb
+      .from('diaries')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      console.error(error);
+      entryList.innerHTML = '<div class="empty">불러오기에 실패했어요 😢</div>';
+      return;
+    }
+
+    renderEntries(data);
+  }
+
+  // ===== 5. 새 일기 저장하기 (CREATE) =====
+  saveBtn.addEventListener('click', async function () {
+    const text = entryText.value.trim();
+
+    if (text === '') {
+      alert('내용을 입력해주세요!');
+      return;
+    }
+
+    saveBtn.disabled = true;
+    saveBtn.textContent = '저장 중...';
+
+    // 지금 로그인한 사용자 정보를 가져와서, 이 일기가 "누구 것인지" 표시한다
+    const { data: userData } = await sb.auth.getUser();
+
+    // 'diaries' 테이블에 새 행(row) 하나를 추가한다
+    const { error } = await sb
+      .from('diaries')
+      .insert({ content: text, user_id: userData.user.id });
+
+    saveBtn.disabled = false;
+    saveBtn.textContent = '저장하기';
+
+    if (error) {
+      console.error('저장 에러 상세:', JSON.stringify(error, null, 2));
+      alert('저장에 실패했어요: ' + (error.message || JSON.stringify(error)));
+      return;
+    }
+
+    entryText.value = '';
+    loadEntries(); // 저장 후 목록을 다시 불러와서 화면 갱신
+  });
+
+  // ===== 6. 수정/삭제 버튼 클릭 처리 =====
+  // 버튼들은 renderEntries()가 나중에 동적으로 만들기 때문에,
+  // 버튼 하나하나에 리스너를 다는 대신 "부모(entryList)"에 리스너를 딱 하나만 달고
+  // 어떤 버튼이 클릭됐는지 알아내는 방식을 쓴다. 이걸 "이벤트 위임"이라고 부른다.
+  entryList.addEventListener('click', async function (e) {
+    const target = e.target;
+
+    // "수정" 버튼 클릭 -> 편집 모드로 전환 (DB 호출 없이 화면만 다시 그림)
+    if (target.dataset.edit) {
+      editingId = Number(target.dataset.edit);
+      renderEntries(currentEntries);
+      return;
+    }
+
+    // "취소" 버튼 클릭 -> 편집 모드 해제
+    if (target.dataset.cancel) {
+      editingId = null;
+      renderEntries(currentEntries);
+      return;
+    }
+
+    // "저장" 버튼 클릭 -> DB에 UPDATE 요청
+    if (target.dataset.save) {
+      const id = Number(target.dataset.save);
+      const textarea = entryList.querySelector('[data-edit-input="' + id + '"]');
+      const newText = textarea.value.trim();
+
+      if (newText === '') {
+        alert('내용을 입력해주세요!');
+        return;
+      }
+
+      target.disabled = true;
+      target.textContent = '저장 중...';
+
+      // 'diaries' 테이블에서 id가 일치하는 행의 content만 바꾼다
+      const { error } = await sb
+        .from('diaries')
+        .update({ content: newText })
+        .eq('id', id);
+
+      if (error) {
+        console.error(error);
+        alert('수정에 실패했어요: ' + (error.message || JSON.stringify(error)));
+        target.disabled = false;
+        target.textContent = '저장';
+        return;
+      }
+
+      editingId = null;
+      loadEntries();
+      return;
+    }
+
+    // "삭제" 버튼 클릭 -> DB에서 해당 행을 지운다
+    if (target.dataset.delete) {
+      const id = Number(target.dataset.delete);
+      const confirmed = confirm('이 일기를 삭제할까요? 되돌릴 수 없어요.');
+      if (!confirmed) return;
+
+      target.disabled = true;
+
+      // 'diaries' 테이블에서 id가 일치하는 행을 삭제한다
+      const { error } = await sb
+        .from('diaries')
+        .delete()
+        .eq('id', id);
+
+      if (error) {
+        console.error(error);
+        alert('삭제에 실패했어요: ' + (error.message || JSON.stringify(error)));
+        target.disabled = false;
+        return;
+      }
+
+      loadEntries();
+      return;
+    }
+  });
+</script>
+
+</body>
+</html>
