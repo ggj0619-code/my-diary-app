@@ -2,7 +2,8 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<title>나의 일기장 - 4단계</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>나의 독서 노트</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   :root {
@@ -12,6 +13,7 @@
     --accent: #5b7c99;
     --accent-soft: #dfe8ee;
     --line: #d8d2c4;
+    --quote: #8a6d3b;
   }
 
   * { box-sizing: border-box; }
@@ -24,12 +26,12 @@
     font-family: -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
     display: flex;
     justify-content: center;
-    padding: 48px 20px;
+    padding: 48px 16px;
   }
 
-  .page { width: 100%; max-width: 560px; }
+  .page { width: 100%; max-width: 620px; }
 
-  header { margin-bottom: 32px; }
+  header { margin-bottom: 28px; }
 
   h1 {
     font-family: Georgia, "Nanum Myeongjo", serif;
@@ -40,34 +42,56 @@
 
   .subtitle { color: var(--ink-soft); font-size: 14px; }
 
-  .write-box {
+  .card {
     background: white;
     border: 1px solid var(--line);
     border-radius: 10px;
     padding: 20px;
-    margin-bottom: 32px;
+    margin-bottom: 28px;
   }
 
-  .date-label {
+  .card-title {
     font-size: 13px;
     color: var(--accent);
     font-weight: 600;
-    margin-bottom: 10px;
+    margin-bottom: 12px;
   }
 
-  textarea {
+  label {
+    display: block;
+    font-size: 12px;
+    color: var(--ink-soft);
+    font-weight: 600;
+    margin: 12px 0 6px;
+  }
+
+  input, textarea {
     width: 100%;
-    min-height: 120px;
-    border: none;
-    outline: none;
-    resize: vertical;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
     font-size: 15px;
     line-height: 1.6;
     font-family: inherit;
     color: var(--ink);
+    background: white;
+    outline: none;
   }
 
-  .actions { display: flex; justify-content: flex-end; margin-top: 12px; }
+  input:focus, textarea:focus { border-color: var(--accent); }
+
+  textarea { min-height: 80px; resize: vertical; }
+
+  textarea.quote-input {
+    min-height: 100px;
+    font-family: Georgia, "Nanum Myeongjo", serif;
+  }
+
+  .row { display: flex; gap: 8px; }
+  .row > * { flex: 1; }
+  .row .narrow { flex: 0 0 110px; }
+
+  .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
 
   button {
     background: var(--accent);
@@ -78,70 +102,139 @@
     font-size: 14px;
     cursor: pointer;
     font-weight: 600;
+    font-family: inherit;
   }
 
   button:disabled { opacity: 0.5; cursor: not-allowed; }
   button:hover:not(:disabled) { opacity: 0.9; }
 
-  .entries-title {
-    font-size: 13px;
-    color: var(--ink-soft);
-    margin-bottom: 12px;
-    font-weight: 600;
-  }
-
-  .entry {
+  .btn-secondary {
     background: white;
-    border: 1px solid var(--line);
-    border-left: 3px solid var(--accent);
-    border-radius: 6px;
-    padding: 16px;
-    margin-bottom: 12px;
-  }
-
-  .entry-date {
-    font-size: 12px;
     color: var(--accent);
-    font-weight: 600;
-    margin-bottom: 6px;
+    border: 1px solid var(--accent);
   }
-
-  .entry-text { font-size: 14px; line-height: 1.6; white-space: pre-wrap; }
-
-  .entry-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 6px;
-  }
-
-  .entry-actions { display: flex; gap: 6px; }
 
   .icon-btn {
     background: none;
     color: var(--ink-soft);
     border: 1px solid var(--line);
-    padding: 3px 10px;
+    padding: 4px 10px;
     font-size: 12px;
     font-weight: 500;
     border-radius: 5px;
   }
 
   .icon-btn:hover:not(:disabled) { background: var(--accent-soft); color: var(--accent); opacity: 1; }
-
   .icon-btn.danger:hover:not(:disabled) { background: #fbe4e4; color: #b3454a; }
 
-  .edit-textarea {
-    width: 100%;
-    min-height: 90px;
+  .section-title {
+    font-size: 13px;
+    color: var(--ink-soft);
+    margin-bottom: 12px;
+    font-weight: 600;
+  }
+
+  /* ---- 서재(책 목록) ---- */
+  .book {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    background: white;
     border: 1px solid var(--line);
+    border-left: 4px solid var(--accent);
     border-radius: 6px;
-    padding: 8px;
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    cursor: pointer;
+    text-decoration: none;
+    color: inherit;
+  }
+
+  .book:hover { border-color: var(--accent); }
+
+  .book-title {
+    font-family: Georgia, "Nanum Myeongjo", serif;
+    font-size: 17px;
+    font-weight: 700;
+  }
+
+  .book-author { font-size: 13px; color: var(--ink-soft); margin-top: 2px; }
+
+  .book-count {
+    font-size: 12px;
+    color: var(--accent);
+    background: var(--accent-soft);
+    border-radius: 999px;
+    padding: 3px 10px;
+    white-space: nowrap;
+  }
+
+  /* ---- 책 상세 ---- */
+  .back {
+    background: none;
+    color: var(--accent);
+    padding: 0;
     font-size: 14px;
-    line-height: 1.6;
-    font-family: inherit;
+    margin-bottom: 16px;
+  }
+
+  .book-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .book-header h2 {
+    font-family: Georgia, "Nanum Myeongjo", serif;
+    font-size: 24px;
+    margin: 0;
+  }
+
+  .passage {
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 18px;
+    margin-bottom: 14px;
+  }
+
+  .passage-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    font-size: 12px;
+    color: var(--ink-soft);
+  }
+
+  .passage-actions { display: flex; gap: 6px; }
+
+  blockquote {
+    margin: 0 0 12px 0;
+    padding: 4px 0 4px 14px;
+    border-left: 3px solid var(--quote);
+    font-family: Georgia, "Nanum Myeongjo", serif;
+    font-size: 16px;
+    line-height: 1.75;
+    white-space: pre-wrap;
     color: var(--ink);
-    margin-bottom: 8px;
+  }
+
+  .note-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--accent);
+    margin-top: 10px;
+  }
+
+  .note-text {
+    font-size: 14px;
+    line-height: 1.65;
+    white-space: pre-wrap;
+    margin-top: 2px;
   }
 
   .empty {
@@ -151,50 +244,11 @@
     padding: 24px 0;
   }
 
-  .notice {
-    background: var(--accent-soft);
-    color: var(--accent);
-    font-size: 13px;
-    padding: 10px 14px;
-    border-radius: 6px;
-    margin-bottom: 24px;
-  }
-
-  .auth-box {
-    background: white;
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    padding: 24px;
-  }
-
-  .auth-title {
-    font-size: 15px;
-    font-weight: 700;
-    margin-bottom: 16px;
-  }
-
-  .auth-box input {
-    width: 100%;
-    padding: 10px 12px;
-    border: 1px solid var(--line);
-    border-radius: 6px;
-    font-size: 14px;
-    font-family: inherit;
-    margin-bottom: 10px;
-    outline: none;
-  }
-
-  .auth-box input:focus { border-color: var(--accent); }
-
+  /* ---- 로그인 ---- */
+  .auth-title { font-size: 15px; font-weight: 700; margin-bottom: 16px; }
+  .auth-box input { margin-bottom: 10px; }
   .auth-actions { display: flex; gap: 8px; margin-top: 4px; }
-
   .auth-actions button { flex: 1; }
-
-  .btn-secondary {
-    background: white;
-    color: var(--accent);
-    border: 1px solid var(--accent);
-  }
 
   .auth-error {
     color: #b3454a;
@@ -210,7 +264,7 @@
     margin-bottom: 24px;
   }
 
-  .user-email { font-size: 13px; color: var(--ink-soft); }
+  .user-email { font-size: 13px; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; }
 
   .logout-btn {
     background: none;
@@ -227,16 +281,12 @@
 
 <div class="page">
   <header>
-    <h1>나의 일기장</h1>
-    <div class="subtitle">오늘 하루는 어땠나요?</div>
+    <h1>나의 독서 노트</h1>
+    <div class="subtitle">와닿은 문장을 적고, 그 의미와 내 생각을 정리해요.</div>
   </header>
 
-  <div class="notice">
-    ✅ 이제 로그인해야 내 일기를 쓰고 볼 수 있어요.
-  </div>
-
   <!-- 로그인 전에만 보이는 화면 -->
-  <div id="authSection" class="auth-box">
+  <div id="authSection" class="card auth-box">
     <div class="auth-title">로그인 / 회원가입</div>
     <div class="auth-error" id="authError"></div>
     <input type="email" id="authEmail" placeholder="이메일" autocomplete="email">
@@ -254,315 +304,411 @@
       <button id="logoutBtn" class="logout-btn">로그아웃</button>
     </div>
 
-    <div class="write-box">
-      <div class="date-label" id="today"></div>
-      <textarea id="entryText" placeholder="오늘 있었던 일을 적어보세요..."></textarea>
-      <div class="actions">
-        <button id="saveBtn">저장하기</button>
+    <!-- 화면 1: 내 서재 (책 목록) -->
+    <div id="libraryView">
+      <div class="card">
+        <div class="card-title">새 책 추가</div>
+        <div class="row">
+          <input id="bookTitle" placeholder="책 제목">
+          <input id="bookAuthor" placeholder="지은이 (선택)">
+        </div>
+        <div class="actions">
+          <button id="addBookBtn">추가하기</button>
+        </div>
       </div>
+
+      <div class="section-title">내 서재</div>
+      <div id="bookList"><div class="empty">불러오는 중...</div></div>
     </div>
 
-    <div class="entries-title">지금까지 쓴 일기</div>
-    <div id="entryList">
-      <div class="empty">불러오는 중...</div>
+    <!-- 화면 2: 책 한 권 (문장 목록) -->
+    <div id="bookView" class="hidden">
+      <button class="back" id="backBtn">← 내 서재</button>
+
+      <div class="book-header">
+        <div>
+          <h2 id="bookViewTitle"></h2>
+          <div class="book-author" id="bookViewAuthor"></div>
+        </div>
+        <button class="icon-btn danger" id="deleteBookBtn">책 삭제</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">와닿은 문장 기록하기</div>
+        <div class="row">
+          <div>
+            <label for="quoteInput">문장 / 구절</label>
+          </div>
+          <div class="narrow">
+            <label for="pageInput">쪽</label>
+          </div>
+        </div>
+        <div class="row">
+          <textarea id="quoteInput" class="quote-input" placeholder="책에서 마음에 남은 문장을 그대로 옮겨 적어요"></textarea>
+          <input id="pageInput" class="narrow" placeholder="예: 123" style="align-self: flex-start;">
+        </div>
+        <label for="meaningInput">이 문장의 의미</label>
+        <textarea id="meaningInput" placeholder="작가가 말하려는 것은 무엇일까요? (선택)"></textarea>
+        <label for="thoughtInput">나의 생각</label>
+        <textarea id="thoughtInput" placeholder="왜 와닿았나요? 떠오른 경험이나 생각 (선택)"></textarea>
+        <div class="actions">
+          <button id="savePassageBtn">저장하기</button>
+        </div>
+      </div>
+
+      <div class="section-title" id="passageCount">기록한 문장</div>
+      <div id="passageList"></div>
     </div>
   </div>
 </div>
 
 <script>
   // ===== 1. Supabase 연결하기 =====
-  // url: 내 Supabase 프로젝트 주소
-  // key: "publishable key" - 브라우저(프론트엔드)에 노출되어도 되는 공개 키
-  //      (RLS 정책이 실제 접근 권한을 통제하기 때문에 안전해요)
+  // publishable key는 브라우저에 노출돼도 되는 공개 키예요.
+  // 실제 접근 권한은 RLS 정책(자기 데이터만 보기)이 지켜줘요.
   const SUPABASE_URL = 'https://rhegdnemyhaffywayjyv.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_c25jBQKlzGxEBRLVAblmkQ_MPM2kIxS';
 
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-  // ===== 2. 오늘 날짜 표시 =====
-  const todayEl = document.getElementById('today');
-  const today = new Date();
-  todayEl.textContent = today.getFullYear() + '년 ' + (today.getMonth() + 1) + '월 ' + today.getDate() + '일';
+  const $ = (id) => document.getElementById(id);
 
-  const entryText = document.getElementById('entryText');
-  const saveBtn = document.getElementById('saveBtn');
-  const entryList = document.getElementById('entryList');
+  // 사용자가 쓴 글을 화면에 넣기 전에 HTML 특수문자를 바꿔준다.
+  // (문장에 < 나 > 가 들어가도 깨지지 않고, 이상한 코드가 실행되지 않도록)
+  function escapeHtml(text) {
+    return String(text ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
 
-  // ===== 2-1. 로그인 관련 화면 요소들 =====
-  const authSection = document.getElementById('authSection');
-  const appSection = document.getElementById('appSection');
-  const authEmail = document.getElementById('authEmail');
-  const authPassword = document.getElementById('authPassword');
-  const authError = document.getElementById('authError');
-  const loginBtn = document.getElementById('loginBtn');
-  const signupBtn = document.getElementById('signupBtn');
-  const logoutBtn = document.getElementById('logoutBtn');
-  const userEmail = document.getElementById('userEmail');
+  function formatDate(iso) {
+    const d = new Date(iso);
+    return d.getFullYear() + '년 ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일';
+  }
 
+  function failAlert(what, error) {
+    console.error(error);
+    alert(what + '에 실패했어요: ' + (error.message || JSON.stringify(error)));
+  }
+
+  // ===== 2. 로그인 / 회원가입 / 로그아웃 =====
   function showError(message) {
-    authError.textContent = message;
-    authError.style.display = 'block';
+    $('authError').textContent = message;
+    $('authError').style.display = 'block';
   }
 
   function clearError() {
-    authError.style.display = 'none';
-    authError.textContent = '';
+    $('authError').style.display = 'none';
+    $('authError').textContent = '';
   }
 
-  // 로그인 상태에 따라 화면을 통째로 전환한다
   function showLoggedIn(user) {
-    authSection.classList.add('hidden');
-    appSection.classList.remove('hidden');
-    userEmail.textContent = user.email;
-    loadEntries();
+    $('authSection').classList.add('hidden');
+    $('appSection').classList.remove('hidden');
+    $('userEmail').textContent = user.email;
+    route();
   }
 
   function showLoggedOut() {
-    authSection.classList.remove('hidden');
-    appSection.classList.add('hidden');
-    authEmail.value = '';
-    authPassword.value = '';
+    $('authSection').classList.remove('hidden');
+    $('appSection').classList.add('hidden');
+    $('authEmail').value = '';
+    $('authPassword').value = '';
   }
 
-  // ===== 2-2. 회원가입 =====
-  signupBtn.addEventListener('click', async function () {
+  $('signupBtn').addEventListener('click', async function () {
     clearError();
     const { data, error } = await sb.auth.signUp({
-      email: authEmail.value.trim(),
-      password: authPassword.value
+      email: $('authEmail').value.trim(),
+      password: $('authPassword').value
     });
-
-    if (error) {
-      showError(error.message);
-      return;
-    }
-
-    // 이메일 인증이 켜져 있으면 session이 없다 (메일함 확인이 필요하다는 뜻)
+    if (error) return showError(error.message);
     if (!data.session) {
-      showError('가입 완료! 이메일 인증이 켜져있다면 메일함에서 인증 후 로그인해주세요.');
-      return;
+      return showError('가입 완료! 이메일 인증이 켜져있다면 메일함에서 인증 후 로그인해주세요.');
     }
-
     showLoggedIn(data.user);
   });
 
-  // ===== 2-3. 로그인 =====
-  loginBtn.addEventListener('click', async function () {
+  $('loginBtn').addEventListener('click', async function () {
     clearError();
     const { data, error } = await sb.auth.signInWithPassword({
-      email: authEmail.value.trim(),
-      password: authPassword.value
+      email: $('authEmail').value.trim(),
+      password: $('authPassword').value
     });
-
-    if (error) {
-      showError(error.message);
-      return;
-    }
-
+    if (error) return showError(error.message);
     showLoggedIn(data.user);
   });
 
-  // ===== 2-4. 로그아웃 =====
-  logoutBtn.addEventListener('click', async function () {
+  $('logoutBtn').addEventListener('click', async function () {
     await sb.auth.signOut();
+    location.hash = '';
     showLoggedOut();
   });
 
-  // ===== 2-5. 페이지를 새로고침해도 로그인 상태가 유지되는지 확인 =====
-  // supabase-js가 브라우저에 로그인 정보를 기억해뒀다가, 페이지가 열릴 때 세션이 있는지 확인해준다
-  async function checkSession() {
-    const { data } = await sb.auth.getSession();
-    if (data.session) {
-      showLoggedIn(data.session.user);
+  // ===== 3. 화면 전환 (주소 뒤 #book/12 로 어떤 책을 보는지 기억) =====
+  // 주소에 책 번호를 남겨두면 새로고침하거나 '뒤로 가기'를 눌러도 같은 화면이 나와요.
+  let currentBook = null;
+
+  function route() {
+    const match = location.hash.match(/^#book\/(\d+)$/);
+    if (match) {
+      openBook(Number(match[1]));
     } else {
-      showLoggedOut();
+      showLibrary();
     }
   }
 
-  checkSession();
+  window.addEventListener('hashchange', route);
 
-  // ===== 3. 화면에 일기 목록 그리기 =====
-  // currentEntries: 마지막으로 불러온 일기 목록을 기억해뒀다가, 편집모드 전환 등
-  //                 다시 DB를 안 불러도 될 때 재사용한다.
-  // editingId: 지금 "수정 중"인 일기의 id. 없으면 null.
-  let currentEntries = [];
-  let editingId = null;
+  $('backBtn').addEventListener('click', function () {
+    location.hash = '';
+  });
 
-  function renderEntries(entries) {
-    currentEntries = entries;
-
-    if (!entries || entries.length === 0) {
-      entryList.innerHTML = '<div class="empty">아직 쓴 일기가 없어요.</div>';
-      return;
-    }
-
-    const html = entries
-      .map(function (entry) {
-        const d = new Date(entry.created_at);
-        const dateStr = d.getFullYear() + '년 ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일';
-
-        // 지금 수정 중인 카드라면 -> textarea + 저장/취소 버튼을 보여준다
-        if (entry.id === editingId) {
-          return (
-            '<div class="entry">' +
-              '<div class="entry-date">' + dateStr + '</div>' +
-              '<textarea class="edit-textarea" data-edit-input="' + entry.id + '">' + entry.content + '</textarea>' +
-              '<div class="entry-actions">' +
-                '<button class="icon-btn" data-save="' + entry.id + '">저장</button>' +
-                '<button class="icon-btn" data-cancel="' + entry.id + '">취소</button>' +
-              '</div>' +
-            '</div>'
-          );
-        }
-
-        // 평소에는 -> 내용 + 수정/삭제 버튼을 보여준다
-        return (
-          '<div class="entry">' +
-            '<div class="entry-top">' +
-              '<div class="entry-date">' + dateStr + '</div>' +
-              '<div class="entry-actions">' +
-                '<button class="icon-btn" data-edit="' + entry.id + '">수정</button>' +
-                '<button class="icon-btn danger" data-delete="' + entry.id + '">삭제</button>' +
-              '</div>' +
-            '</div>' +
-            '<div class="entry-text">' + entry.content + '</div>' +
-          '</div>'
-        );
-      })
-      .join('');
-
-    entryList.innerHTML = html;
+  // ===== 4. 내 서재: 책 목록 =====
+  function showLibrary() {
+    currentBook = null;
+    $('bookView').classList.add('hidden');
+    $('libraryView').classList.remove('hidden');
+    loadBooks();
   }
 
-  // ===== 4. DB에서 일기 목록 불러오기 (READ) =====
-  async function loadEntries() {
-    // 'diaries' 테이블에서 모든 컬럼(*)을, 최신순으로 정렬해서 가져온다
+  async function loadBooks() {
+    // 책마다 기록한 문장 수도 같이 가져온다: passages(count)
     const { data, error } = await sb
-      .from('diaries')
-      .select('*')
+      .from('books')
+      .select('id, title, author, created_at, passages(count)')
       .order('created_at', { ascending: false });
 
     if (error) {
       console.error(error);
-      entryList.innerHTML = '<div class="empty">불러오기에 실패했어요 😢</div>';
+      $('bookList').innerHTML = '<div class="empty">불러오기에 실패했어요 😢</div>';
       return;
     }
 
-    renderEntries(data);
+    if (data.length === 0) {
+      $('bookList').innerHTML = '<div class="empty">아직 추가한 책이 없어요. 지금 읽고 있는 책을 추가해보세요.</div>';
+      return;
+    }
+
+    $('bookList').innerHTML = data.map(function (book) {
+      const count = book.passages[0]?.count ?? 0;
+      return (
+        '<a class="book" href="#book/' + book.id + '">' +
+          '<div>' +
+            '<div class="book-title">' + escapeHtml(book.title) + '</div>' +
+            (book.author ? '<div class="book-author">' + escapeHtml(book.author) + '</div>' : '') +
+          '</div>' +
+          '<div class="book-count">문장 ' + count + '개</div>' +
+        '</a>'
+      );
+    }).join('');
   }
 
-  // ===== 5. 새 일기 저장하기 (CREATE) =====
-  saveBtn.addEventListener('click', async function () {
-    const text = entryText.value.trim();
+  $('addBookBtn').addEventListener('click', async function () {
+    const title = $('bookTitle').value.trim();
+    const author = $('bookAuthor').value.trim();
+    if (!title) return alert('책 제목을 입력해주세요!');
 
-    if (text === '') {
-      alert('내용을 입력해주세요!');
+    this.disabled = true;
+    // user_id는 DB가 로그인한 사람으로 자동으로 채워준다
+    const { data, error } = await sb
+      .from('books')
+      .insert({ title: title, author: author || null })
+      .select()
+      .single();
+    this.disabled = false;
+
+    if (error) return failAlert('책 추가', error);
+
+    $('bookTitle').value = '';
+    $('bookAuthor').value = '';
+    location.hash = 'book/' + data.id; // 추가한 책으로 바로 들어간다
+  });
+
+  // ===== 5. 책 한 권: 문장 기록 =====
+  async function openBook(bookId) {
+    $('libraryView').classList.add('hidden');
+    $('bookView').classList.remove('hidden');
+    $('passageList').innerHTML = '<div class="empty">불러오는 중...</div>';
+
+    const { data, error } = await sb.from('books').select('*').eq('id', bookId).maybeSingle();
+    if (error || !data) {
+      if (error) console.error(error);
+      alert('책을 찾을 수 없어요.');
+      location.hash = '';
       return;
     }
 
-    saveBtn.disabled = true;
-    saveBtn.textContent = '저장 중...';
+    currentBook = data;
+    $('bookViewTitle').textContent = data.title;
+    $('bookViewAuthor').textContent = data.author || '';
+    loadPassages();
+  }
 
-    // 지금 로그인한 사용자 정보를 가져와서, 이 일기가 "누구 것인지" 표시한다
-    const { data: userData } = await sb.auth.getUser();
+  // currentPassages: 마지막으로 불러온 문장 목록 (수정 모드 전환 때 재사용)
+  // editingId: 지금 수정 중인 문장의 id
+  let currentPassages = [];
+  let editingId = null;
 
-    // 'diaries' 테이블에 새 행(row) 하나를 추가한다
-    const { error } = await sb
-      .from('diaries')
-      .insert({ content: text, user_id: userData.user.id });
-
-    saveBtn.disabled = false;
-    saveBtn.textContent = '저장하기';
+  async function loadPassages() {
+    const { data, error } = await sb
+      .from('passages')
+      .select('*')
+      .eq('book_id', currentBook.id)
+      .order('created_at', { ascending: false });
 
     if (error) {
-      console.error('저장 에러 상세:', JSON.stringify(error, null, 2));
-      alert('저장에 실패했어요: ' + (error.message || JSON.stringify(error)));
+      console.error(error);
+      $('passageList').innerHTML = '<div class="empty">불러오기에 실패했어요 😢</div>';
       return;
     }
 
-    entryText.value = '';
-    loadEntries(); // 저장 후 목록을 다시 불러와서 화면 갱신
+    editingId = null;
+    renderPassages(data);
+  }
+
+  function renderPassages(passages) {
+    currentPassages = passages;
+    $('passageCount').textContent = '기록한 문장 ' + passages.length + '개';
+
+    if (passages.length === 0) {
+      $('passageList').innerHTML = '<div class="empty">아직 기록한 문장이 없어요.</div>';
+      return;
+    }
+
+    $('passageList').innerHTML = passages.map(function (p) {
+      const meta = formatDate(p.created_at) + (p.page ? ' · ' + escapeHtml(p.page) + '쪽' : '');
+
+      // 수정 중인 카드
+      if (p.id === editingId) {
+        return (
+          '<div class="passage">' +
+            '<div class="passage-top"><span>' + meta + '</span></div>' +
+            '<label>문장 / 구절</label>' +
+            '<textarea class="quote-input" data-field="quote">' + escapeHtml(p.quote) + '</textarea>' +
+            '<label>쪽</label>' +
+            '<input data-field="page" value="' + escapeHtml(p.page) + '">' +
+            '<label>이 문장의 의미</label>' +
+            '<textarea data-field="meaning">' + escapeHtml(p.meaning) + '</textarea>' +
+            '<label>나의 생각</label>' +
+            '<textarea data-field="thought">' + escapeHtml(p.thought) + '</textarea>' +
+            '<div class="actions">' +
+              '<button class="icon-btn" data-cancel="' + p.id + '">취소</button>' +
+              '<button data-save="' + p.id + '">저장</button>' +
+            '</div>' +
+          '</div>'
+        );
+      }
+
+      // 평소 카드
+      return (
+        '<div class="passage">' +
+          '<div class="passage-top">' +
+            '<span>' + meta + '</span>' +
+            '<div class="passage-actions">' +
+              '<button class="icon-btn" data-edit="' + p.id + '">수정</button>' +
+              '<button class="icon-btn danger" data-delete="' + p.id + '">삭제</button>' +
+            '</div>' +
+          '</div>' +
+          '<blockquote>' + escapeHtml(p.quote) + '</blockquote>' +
+          (p.meaning ? '<div class="note-label">의미</div><div class="note-text">' + escapeHtml(p.meaning) + '</div>' : '') +
+          (p.thought ? '<div class="note-label">나의 생각</div><div class="note-text">' + escapeHtml(p.thought) + '</div>' : '') +
+        '</div>'
+      );
+    }).join('');
+  }
+
+  $('savePassageBtn').addEventListener('click', async function () {
+    const quote = $('quoteInput').value.trim();
+    if (!quote) return alert('문장을 입력해주세요!');
+
+    this.disabled = true;
+    this.textContent = '저장 중...';
+    const { error } = await sb.from('passages').insert({
+      book_id: currentBook.id,
+      quote: quote,
+      page: $('pageInput').value.trim() || null,
+      meaning: $('meaningInput').value.trim() || null,
+      thought: $('thoughtInput').value.trim() || null
+    });
+    this.disabled = false;
+    this.textContent = '저장하기';
+
+    if (error) return failAlert('저장', error);
+
+    ['quoteInput', 'pageInput', 'meaningInput', 'thoughtInput'].forEach((id) => ($(id).value = ''));
+    loadPassages();
   });
 
-  // ===== 6. 수정/삭제 버튼 클릭 처리 =====
-  // 버튼들은 renderEntries()가 나중에 동적으로 만들기 때문에,
-  // 버튼 하나하나에 리스너를 다는 대신 "부모(entryList)"에 리스너를 딱 하나만 달고
-  // 어떤 버튼이 클릭됐는지 알아내는 방식을 쓴다. 이걸 "이벤트 위임"이라고 부른다.
-  entryList.addEventListener('click', async function (e) {
-    const target = e.target;
+  // 문장 카드의 수정/삭제 버튼 (이벤트 위임: 부모에 리스너 하나만 단다)
+  $('passageList').addEventListener('click', async function (e) {
+    const t = e.target;
 
-    // "수정" 버튼 클릭 -> 편집 모드로 전환 (DB 호출 없이 화면만 다시 그림)
-    if (target.dataset.edit) {
-      editingId = Number(target.dataset.edit);
-      renderEntries(currentEntries);
+    if (t.dataset.edit) {
+      editingId = Number(t.dataset.edit);
+      renderPassages(currentPassages);
       return;
     }
 
-    // "취소" 버튼 클릭 -> 편집 모드 해제
-    if (target.dataset.cancel) {
+    if (t.dataset.cancel) {
       editingId = null;
-      renderEntries(currentEntries);
+      renderPassages(currentPassages);
       return;
     }
 
-    // "저장" 버튼 클릭 -> DB에 UPDATE 요청
-    if (target.dataset.save) {
-      const id = Number(target.dataset.save);
-      const textarea = entryList.querySelector('[data-edit-input="' + id + '"]');
-      const newText = textarea.value.trim();
+    if (t.dataset.save) {
+      const card = t.closest('.passage');
+      const get = (f) => card.querySelector('[data-field="' + f + '"]').value.trim();
+      const quote = get('quote');
+      if (!quote) return alert('문장을 입력해주세요!');
 
-      if (newText === '') {
-        alert('내용을 입력해주세요!');
-        return;
-      }
-
-      target.disabled = true;
-      target.textContent = '저장 중...';
-
-      // 'diaries' 테이블에서 id가 일치하는 행의 content만 바꾼다
+      t.disabled = true;
       const { error } = await sb
-        .from('diaries')
-        .update({ content: newText })
-        .eq('id', id);
+        .from('passages')
+        .update({
+          quote: quote,
+          page: get('page') || null,
+          meaning: get('meaning') || null,
+          thought: get('thought') || null
+        })
+        .eq('id', Number(t.dataset.save));
 
       if (error) {
-        console.error(error);
-        alert('수정에 실패했어요: ' + (error.message || JSON.stringify(error)));
-        target.disabled = false;
-        target.textContent = '저장';
-        return;
+        t.disabled = false;
+        return failAlert('수정', error);
       }
-
-      editingId = null;
-      loadEntries();
+      loadPassages();
       return;
     }
 
-    // "삭제" 버튼 클릭 -> DB에서 해당 행을 지운다
-    if (target.dataset.delete) {
-      const id = Number(target.dataset.delete);
-      const confirmed = confirm('이 일기를 삭제할까요? 되돌릴 수 없어요.');
-      if (!confirmed) return;
-
-      target.disabled = true;
-
-      // 'diaries' 테이블에서 id가 일치하는 행을 삭제한다
-      const { error } = await sb
-        .from('diaries')
-        .delete()
-        .eq('id', id);
-
+    if (t.dataset.delete) {
+      if (!confirm('이 문장을 삭제할까요? 되돌릴 수 없어요.')) return;
+      t.disabled = true;
+      const { error } = await sb.from('passages').delete().eq('id', Number(t.dataset.delete));
       if (error) {
-        console.error(error);
-        alert('삭제에 실패했어요: ' + (error.message || JSON.stringify(error)));
-        target.disabled = false;
-        return;
+        t.disabled = false;
+        return failAlert('삭제', error);
       }
-
-      loadEntries();
-      return;
+      loadPassages();
     }
   });
+
+  $('deleteBookBtn').addEventListener('click', async function () {
+    if (!confirm('"' + currentBook.title + '"을(를) 삭제할까요?\n기록한 문장도 모두 함께 지워지고, 되돌릴 수 없어요.')) return;
+    const { error } = await sb.from('books').delete().eq('id', currentBook.id);
+    if (error) return failAlert('삭제', error);
+    location.hash = '';
+  });
+
+  // ===== 6. 시작: 로그인 상태 확인 =====
+  (async function () {
+    const { data } = await sb.auth.getSession();
+    if (data.session) showLoggedIn(data.session.user);
+    else showLoggedOut();
+  })();
 </script>
 
 </body>
