@@ -5,7 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- 아이패드 홈 화면에 추가하면 앱처럼 열리게 -->
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="독서 노트">
+<meta name="theme-color" content="#f6f3ed">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>나의 독서 노트</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -164,6 +169,7 @@
   }
   .tabs a.active { color: var(--ink); border-color: var(--ink); }
   .account { display: flex; align-items: center; gap: 4px; padding-bottom: 8px; min-width: 0; margin-left: auto; }
+  .install-btn { color: var(--accent); font-weight: 600; background: var(--accent-soft); white-space: nowrap; }
   .user-email { font-size: 13px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
   /* ---- 책장 ---- */
@@ -544,6 +550,7 @@
         <a href="#topics" data-tab="topics">주제별</a>
       </nav>
       <div class="account">
+        <button id="installBtn" class="icon-btn install-btn hidden">앱으로 설치</button>
         <span class="user-email" id="userEmail"></span>
         <button id="logoutBtn" class="icon-btn">로그아웃</button>
       </div>
@@ -1436,7 +1443,28 @@
     await renderPassages(res.data);
   }
 
-  // ===== 11. 시작: 로그인 상태 확인 =====
+  // ===== 11. 앱으로 설치 (안드로이드 크롬 등) =====
+  // 설치할 수 있는 상태가 되면 브라우저가 알려준다 -> '앱으로 설치' 버튼을 보여준다
+  let installPrompt = null;
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    installPrompt = e;
+    $('installBtn').classList.remove('hidden');
+  });
+  $('installBtn').addEventListener('click', async () => {
+    if (!installPrompt) return;
+    installPrompt.prompt();
+    await installPrompt.userChoice;
+    installPrompt = null;
+    $('installBtn').classList.add('hidden');
+  });
+  window.addEventListener('appinstalled', () => $('installBtn').classList.add('hidden'));
+
+  if ('serviceWorker' in navigator && window.isSecureContext) {
+    navigator.serviceWorker.register('/sw.js');
+  }
+
+  // ===== 12. 시작: 로그인 상태 확인 =====
   (async function () {
     const { data } = await sb.auth.getSession();
     if (data.session) showLoggedIn(data.session.user);
