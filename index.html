@@ -8,18 +8,26 @@
 <meta name="apple-mobile-web-app-title" content="독서 노트">
 <title>나의 독서 노트</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
   :root {
-    --paper: #f6f3ec;
-    --ink: #2b2e33;
-    --ink-soft: #6b6f76;
-    --accent: #5b7c99;
-    --accent-soft: #dfe8ee;
-    --line: #d8d2c4;
-    --quote: #8a6d3b;
-    --wood: #b98a5a;
-    --wood-dark: #8c6239;
-    --danger: #b3454a;
+    --bg: #f6f3ed;
+    --surface: #fffdf9;
+    --field: #f5f1ea;
+    --ink: #1e1d1b;
+    --ink-2: #57534c;
+    --ink-3: #948e84;
+    --line: #e7e1d6;
+    --accent: #2f4a40;
+    --accent-soft: #e5ece8;
+    --gold: #b0905a;
+    --danger: #a4423d;
+    --serif: "Noto Serif KR", Georgia, serif;
+    --sans: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", sans-serif;
+    --shadow: 0 1px 2px rgba(40, 30, 15, 0.04), 0 10px 30px -12px rgba(40, 30, 15, 0.14);
   }
 
   * { box-sizing: border-box; }
@@ -27,148 +35,159 @@
   body {
     margin: 0;
     min-height: 100vh;
-    background: var(--paper);
+    background: var(--bg);
     color: var(--ink);
-    font-family: -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
     display: flex;
     justify-content: center;
-    padding: 40px 16px 64px;
+    padding: 56px 20px 96px;
   }
 
-  .page { width: 100%; max-width: 760px; }
+  .page { width: 100%; max-width: 780px; }
 
-  header { margin-bottom: 24px; }
-
+  /* ---- 제목 ---- */
+  .masthead { margin-bottom: 36px; }
+  .eyebrow {
+    font-size: 11px;
+    letter-spacing: 0.22em;
+    color: var(--gold);
+    font-weight: 600;
+    margin-bottom: 10px;
+  }
   h1 {
-    font-family: Georgia, "Nanum Myeongjo", serif;
-    font-size: 32px;
-    margin: 0 0 4px 0;
-    letter-spacing: -0.5px;
-  }
-
-  .subtitle { color: var(--ink-soft); font-size: 14px; }
-
-  .card {
-    background: white;
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    padding: 20px;
-    margin-bottom: 24px;
-  }
-
-  .card-title {
-    font-size: 13px;
-    color: var(--accent);
+    font-family: var(--serif);
     font-weight: 700;
-    margin-bottom: 4px;
+    font-size: 34px;
+    letter-spacing: -0.02em;
+    margin: 0 0 8px;
+  }
+  .subtitle { color: var(--ink-3); font-size: 15px; margin: 0; }
+
+  /* ---- 공통 ---- */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 24px;
+    box-shadow: var(--shadow);
   }
 
   label {
     display: block;
     font-size: 12px;
-    color: var(--ink-soft);
+    color: var(--ink-2);
     font-weight: 600;
-    margin: 14px 0 6px;
+    margin: 18px 0 8px;
   }
 
   input, textarea {
     width: 100%;
-    padding: 10px 12px;
-    border: 1px solid var(--line);
-    border-radius: 6px;
+    padding: 12px 14px;
+    border: 1px solid transparent;
+    border-radius: 12px;
     font-size: 16px; /* 16px 미만이면 아이패드/아이폰이 입력할 때 화면을 확대해버린다 */
-    line-height: 1.6;
+    line-height: 1.65;
     font-family: inherit;
     color: var(--ink);
-    background: white;
+    background: var(--field);
     outline: none;
+    transition: border-color 0.15s, background 0.15s;
   }
+  input::placeholder, textarea::placeholder { color: #b0aa9f; }
+  input:focus, textarea:focus { border-color: var(--accent); background: white; }
 
-  input:focus, textarea:focus { border-color: var(--accent); }
+  textarea { min-height: 88px; resize: vertical; }
+  textarea.quote-input { min-height: 120px; font-family: var(--serif); font-size: 17px; line-height: 1.85; }
 
-  textarea { min-height: 80px; resize: vertical; }
-  textarea.quote-input { min-height: 110px; font-family: Georgia, "Nanum Myeongjo", serif; }
-
-  .row { display: flex; gap: 8px; align-items: flex-start; }
+  .row { display: flex; gap: 10px; align-items: flex-start; }
   .row > * { flex: 1; min-width: 0; }
-  .row > .narrow { flex: 0 0 100px; }
+  .row > .narrow { flex: 0 0 96px; }
 
-  .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+  .actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 22px; flex-wrap: wrap; }
 
   button {
-    background: var(--accent);
-    color: white;
-    border: none;
-    padding: 9px 18px;
-    border-radius: 6px;
-    font-size: 14px;
-    cursor: pointer;
-    font-weight: 600;
     font-family: inherit;
+    cursor: pointer;
+    border: none;
+    background: var(--ink);
+    color: white;
+    padding: 11px 22px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 600;
+    transition: opacity 0.15s, background 0.15s, color 0.15s;
   }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  button:hover:not(:disabled) { opacity: 0.88; }
 
-  button:disabled { opacity: 0.5; cursor: not-allowed; }
-  button:hover:not(:disabled) { opacity: 0.9; }
-
-  .btn-secondary { background: white; color: var(--accent); border: 1px solid var(--accent); }
+  .btn-secondary { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+  .btn-secondary:hover:not(:disabled) { background: var(--field); opacity: 1; }
 
   .icon-btn {
-    background: none;
-    color: var(--ink-soft);
-    border: 1px solid var(--line);
-    padding: 5px 10px;
-    font-size: 12px;
+    background: transparent;
+    color: var(--ink-3);
+    padding: 6px 10px;
+    font-size: 13px;
     font-weight: 500;
-    border-radius: 5px;
+    border-radius: 8px;
   }
+  .icon-btn:hover:not(:disabled) { background: var(--field); color: var(--ink); opacity: 1; }
+  .icon-btn.danger:hover:not(:disabled) { background: #f7e7e5; color: var(--danger); }
 
-  .icon-btn:hover:not(:disabled) { background: var(--accent-soft); color: var(--accent); opacity: 1; }
-  .icon-btn.danger:hover:not(:disabled) { background: #fbe4e4; color: var(--danger); }
+  .hint { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; color: var(--ink-3); line-height: 1.55; margin-top: 10px; }
+  .hint svg { flex: none; margin-top: 2px; }
+  .hint b { color: var(--ink-2); font-weight: 600; }
 
-  .hint { font-size: 12px; color: var(--ink-soft); line-height: 1.5; margin-top: 6px; }
-
-  .empty { color: var(--ink-soft); font-size: 14px; text-align: center; padding: 28px 0; }
+  .empty { color: var(--ink-3); font-size: 14px; text-align: center; padding: 40px 0; line-height: 1.7; }
 
   .hidden { display: none !important; }
 
-  /* ---- 위쪽: 계정 + 보기 전환 ---- */
-  .topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 20px; }
-  .user-email { font-size: 13px; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-  .tabs { display: inline-flex; background: white; border: 1px solid var(--line); border-radius: 8px; padding: 3px; margin-bottom: 20px; }
-  .tabs a {
-    padding: 7px 18px;
-    border-radius: 6px;
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--ink-soft);
-    text-decoration: none;
+  /* ---- 위쪽: 탭 + 계정 ---- */
+  .topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 32px;
   }
-  .tabs a.active { background: var(--accent); color: white; }
+  .tabs { display: flex; gap: 28px; }
+  .tabs a {
+    padding: 0 0 12px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--ink-3);
+    text-decoration: none;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+  }
+  .tabs a.active { color: var(--ink); border-color: var(--ink); }
+  .account { display: flex; align-items: center; gap: 4px; padding-bottom: 8px; min-width: 0; margin-left: auto; }
+  .user-email { font-size: 13px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
   /* ---- 책장 ---- */
   .bookcase {
-    background: #efe6d6;
-    border: 1px solid #ddcdb3;
-    border-radius: 10px;
-    padding: 24px 14px 8px;
+    background: linear-gradient(180deg, #efe8dc, #e8dfd0);
+    border-radius: 22px;
+    padding: 36px 22px 18px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.6), inset 0 0 0 1px rgba(120, 95, 60, 0.08);
   }
 
   .shelf {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
-    column-gap: 0;      /* 칸 사이 간격을 0으로 해야 선반 나무판이 이어져 보인다 */
-    row-gap: 26px;
+    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+    column-gap: 0;      /* 칸 사이 간격을 0으로 해야 선반이 이어져 보인다 */
+    row-gap: 40px;
   }
 
   .slot {
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: flex-end;
-    padding: 0 9px;
-    border-bottom: 12px solid var(--wood);       /* 선반 나무판 */
-    box-shadow: 0 5px 0 0 var(--wood-dark);      /* 나무판 두께 */
+    padding: 0 11px 14px;
     text-decoration: none;
     color: inherit;
     cursor: pointer;
@@ -176,194 +195,338 @@
     border-radius: 0;
     font-weight: normal;
   }
-
-  .cover {
-    width: 100%;
-    aspect-ratio: 2 / 3;
-    border-radius: 2px 5px 5px 2px;
-    box-shadow: 2px 3px 8px rgba(0,0,0,0.25), inset 3px 0 0 rgba(0,0,0,0.12);
-    background: #ccc center / cover no-repeat;
-    transition: transform 0.15s;
-    overflow: hidden;
+  /* 선반 (밝은 오크 나무판) */
+  .slot::after {
+    content: "";
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 14px;
+    background: linear-gradient(180deg, #dcc59f 0%, #cdb084 55%, #b8986a 100%);
+    box-shadow: 0 10px 14px -8px rgba(70, 45, 15, 0.45);
   }
-
-  .slot:hover .cover { transform: translateY(-6px); }
+  .slot:hover:not(.filler) { opacity: 1; }
   .slot.filler { cursor: default; }
 
-  /* 표지 이미지가 없을 때 대신 보여주는 표지 */
+  .cover {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 2 / 3;
+    border-radius: 2px 6px 6px 2px;
+    background: #d9d2c5 center / cover no-repeat;
+    box-shadow: 0 1px 1px rgba(0,0,0,0.08), 0 14px 20px -10px rgba(40, 25, 10, 0.55);
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+    overflow: hidden;
+  }
+  /* 책등 쪽 음영과 빛 반사 */
+  .cover::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, rgba(0,0,0,0.22) 0, rgba(255,255,255,0.18) 3px, rgba(255,255,255,0) 9px, rgba(0,0,0,0) 94%, rgba(0,0,0,0.08) 100%);
+    pointer-events: none;
+    z-index: 1;
+  }
+  a.slot:hover .cover { transform: translateY(-8px); box-shadow: 0 1px 1px rgba(0,0,0,0.08), 0 22px 26px -12px rgba(40, 25, 10, 0.5); }
+
+  /* 표지 이미지가 없을 때: 천으로 감싼 양장본 느낌 */
   .cover.plain {
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
-    padding: 12px 9px;
-    color: white;
-    font-family: Georgia, "Nanum Myeongjo", serif;
+    align-items: center;
+    text-align: center;
+    padding: 18% 12% 12%;
+    color: #f6efe2;
   }
-  .cover.plain .t { font-size: 14px; font-weight: 700; line-height: 1.3; word-break: keep-all; }
-  .cover.plain .a { font-size: 10px; opacity: 0.85; }
+  .cover.plain::after {
+    content: "";
+    position: absolute;
+    inset: 6px 6px 6px 9px;
+    border: 1px solid rgba(214, 186, 128, 0.55);
+    border-radius: 2px;
+    pointer-events: none;
+  }
+  .cover.plain .t { font-family: var(--serif); font-size: 14px; font-weight: 700; line-height: 1.35; word-break: keep-all; }
+  .cover.plain .o { width: 18px; height: 1px; background: rgba(214, 186, 128, 0.8); margin: 10px 0; flex: none; }
+  .cover.plain .a { font-size: 9.5px; letter-spacing: 0.04em; opacity: 0.8; margin-top: auto; }
 
   .add-slot .cover {
-    background: rgba(255,255,255,0.55);
-    border: 2px dashed var(--wood);
+    background: rgba(255, 253, 249, 0.5);
+    border: 1.5px dashed #c2ab86;
     box-shadow: none;
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
-    color: var(--wood-dark);
+    gap: 10px;
+    color: #8c7550;
     font-size: 13px;
-    font-weight: 700;
-    text-align: center;
-    line-height: 1.5;
+    font-weight: 600;
   }
+  .add-slot .cover::before { display: none; }
+  .add-slot .plus {
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    background: #8c7550;
+    color: white;
+    display: grid;
+    place-items: center;
+    font-size: 20px;
+    font-weight: 400;
+  }
+  .add-slot:hover .cover { background: rgba(255, 253, 249, 0.85); }
 
-  .slot-count { font-size: 11px; color: var(--wood-dark); margin: 6px 0 4px; height: 14px; }
+  .slot-count {
+    position: absolute;
+    top: -9px;
+    right: 3px;
+    z-index: 2;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 7px;
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--accent);
+    font-size: 11px;
+    font-weight: 700;
+    display: grid;
+    place-items: center;
+    box-shadow: 0 2px 6px rgba(40, 30, 15, 0.18);
+  }
+  .slot-count:empty { display: none; }
 
   /* ---- 주제별 ---- */
-  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 28px; }
   .chip {
-    background: white;
-    border: 1px solid var(--line);
-    color: var(--ink);
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--line);
+    color: var(--ink-2);
     border-radius: 999px;
-    padding: 6px 14px;
+    padding: 8px 16px;
     font-size: 14px;
     font-weight: 500;
     text-decoration: none;
+    transition: background 0.15s;
   }
-  .chip small { color: var(--ink-soft); margin-left: 4px; }
-  .chip.active { background: var(--accent); border-color: var(--accent); color: white; }
-  .chip.active small { color: rgba(255,255,255,0.8); }
+  .chip small { color: var(--ink-3); margin-left: 6px; font-size: 12px; }
+  .chip:hover { background: var(--field); }
+  .chip.active { background: var(--ink); color: white; box-shadow: none; }
+  .chip.active small { color: rgba(255,255,255,0.6); }
 
   /* ---- 책 한 권 ---- */
-  .back { background: none; color: var(--accent); padding: 0; font-size: 14px; margin-bottom: 16px; }
+  .back {
+    background: none;
+    color: var(--ink-3);
+    padding: 0;
+    font-size: 14px;
+    font-weight: 500;
+    margin-bottom: 28px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .back:hover:not(:disabled) { color: var(--ink); opacity: 1; }
 
-  .book-header { display: flex; gap: 18px; align-items: flex-end; margin-bottom: 22px; }
-  .book-header .cover { width: 96px; flex: 0 0 96px; }
-  .book-header .cover.plain .t { font-size: 12px; }
-  .book-header h2 { font-family: Georgia, "Nanum Myeongjo", serif; font-size: 24px; margin: 0 0 4px; word-break: keep-all; }
-  .book-meta { font-size: 13px; color: var(--ink-soft); }
-  .book-tools { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
-
+  .hero { display: flex; gap: 28px; align-items: flex-end; margin-bottom: 36px; }
+  .hero .cover { width: 132px; flex: 0 0 132px; }
+  .hero .cover.plain .t { font-size: 16px; }
+  .hero .cover.plain .a { font-size: 10.5px; }
   .kind-badge {
     display: inline-block;
     font-size: 11px;
     font-weight: 700;
-    color: var(--quote);
-    background: #f3ebdc;
-    border-radius: 4px;
-    padding: 2px 7px;
-    margin-bottom: 6px;
+    letter-spacing: 0.08em;
+    color: var(--gold);
+    margin-bottom: 10px;
   }
+  .hero h2 { font-family: var(--serif); font-size: 28px; font-weight: 700; line-height: 1.3; letter-spacing: -0.01em; margin: 0 0 6px; word-break: keep-all; }
+  .book-meta { font-size: 15px; color: var(--ink-2); }
+  .book-stats { font-size: 13px; color: var(--ink-3); margin-top: 14px; }
+  .book-tools { display: flex; gap: 2px; margin: 10px 0 0 -10px; flex-wrap: wrap; }
+
+  .compose-open {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--surface);
+    color: var(--ink-3);
+    box-shadow: inset 0 0 0 1px var(--line), var(--shadow);
+    border-radius: 18px;
+    padding: 18px 22px;
+    font-size: 15px;
+    font-weight: 500;
+    text-align: left;
+    margin-bottom: 32px;
+  }
+  .compose-open:hover:not(:disabled) { opacity: 1; color: var(--ink); }
+  .compose-open .plus { width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: white; display: grid; place-items: center; font-size: 18px; flex: none; }
+
+  .composer { margin-bottom: 40px; }
+  .composer-head { display: flex; justify-content: space-between; align-items: center; }
+  .composer-title { font-family: var(--serif); font-size: 18px; font-weight: 700; }
+
+  .section-title {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    color: var(--ink-3);
+    font-weight: 600;
+    margin-bottom: 18px;
+  }
+  .section-title::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 
   .photo-pick { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
   .photo-pick input[type=file] { display: none; }
-  .photo-thumb { width: 64px; height: 64px; object-fit: cover; border-radius: 6px; border: 1px solid var(--line); }
+  .photo-thumb { width: 64px; height: 64px; object-fit: cover; border-radius: 10px; }
 
   .passage {
-    background: white;
+    position: relative;
+    background: var(--surface);
     border: 1px solid var(--line);
-    border-radius: 8px;
-    padding: 18px;
-    margin-bottom: 14px;
+    border-radius: 18px;
+    padding: 30px 28px 18px;
+    margin-bottom: 18px;
+    box-shadow: var(--shadow);
+  }
+  .passage-book { font-size: 12px; font-weight: 600; margin-bottom: 14px; }
+  .passage-book a { color: var(--accent); text-decoration: none; }
+
+  blockquote {
+    position: relative;
+    margin: 0 0 6px;
+    padding: 0 0 0 30px;
+    font-family: var(--serif);
+    font-size: 18px;
+    line-height: 1.9;
+    white-space: pre-wrap;
+    word-break: keep-all;
+    color: var(--ink);
+  }
+  blockquote::before {
+    content: "\201C";
+    position: absolute;
+    left: -2px;
+    top: -14px;
+    font-family: Georgia, serif;
+    font-size: 54px;
+    line-height: 1;
+    color: var(--gold);
+    opacity: 0.7;
   }
 
-  .passage-top {
+  .note { margin: 18px 0 0 30px; padding-top: 16px; border-top: 1px solid var(--line); }
+  .note + .note { border-top: none; padding-top: 0; }
+  .note-label { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: var(--accent); margin-bottom: 4px; }
+  .note-text { font-size: 15px; line-height: 1.75; color: var(--ink-2); white-space: pre-wrap; }
+
+  .passage-photo { margin: 18px 0 0 30px; max-width: 200px; max-height: 200px; border-radius: 10px; cursor: zoom-in; display: block; box-shadow: 0 4px 14px rgba(40,30,15,0.15); }
+
+  .passage-foot {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 8px;
-    margin-bottom: 10px;
-    font-size: 12px;
-    color: var(--ink-soft);
+    gap: 10px;
+    margin: 20px 0 0 30px;
+    flex-wrap: wrap;
   }
+  .passage-meta { font-size: 12px; color: var(--ink-3); }
+  .passage-actions { display: flex; gap: 2px; margin-right: -8px; }
 
-  .passage-top a { color: var(--accent); font-weight: 700; text-decoration: none; }
-  .passage-actions { display: flex; gap: 6px; }
+  .tag-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 16px 0 0 30px; }
+  .tag { font-size: 12px; font-weight: 500; color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 4px 11px; text-decoration: none; }
 
-  blockquote {
-    margin: 0 0 12px 0;
-    padding: 4px 0 4px 14px;
-    border-left: 3px solid var(--quote);
-    font-family: Georgia, "Nanum Myeongjo", serif;
-    font-size: 16px;
-    line-height: 1.75;
-    white-space: pre-wrap;
-  }
-
-  .note-label { font-size: 12px; font-weight: 700; color: var(--accent); margin-top: 10px; }
-  .note-text { font-size: 14px; line-height: 1.65; white-space: pre-wrap; margin-top: 2px; }
-
-  .tag-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
-  .tag { font-size: 12px; color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 2px 10px; text-decoration: none; }
-
-  .passage-photo { margin-top: 12px; max-width: 180px; max-height: 180px; border-radius: 6px; border: 1px solid var(--line); cursor: zoom-in; display: block; }
+  .passage.editing { padding-top: 24px; }
 
   /* ---- 팝업 (책 추가 / 사진 크게 보기) ---- */
   .overlay {
     position: fixed;
     inset: 0;
-    background: rgba(30, 30, 30, 0.45);
+    background: rgba(28, 25, 20, 0.38);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
     display: flex;
     justify-content: center;
     align-items: flex-start;
-    padding: 40px 16px;
+    padding: 48px 16px;
     overflow-y: auto;
     z-index: 10;
   }
+  .modal { width: 100%; max-width: 560px; border-radius: 24px; padding: 28px; }
+  .modal h3 { font-family: var(--serif); margin: 0 0 6px; font-size: 22px; }
+  .modal .sub { font-size: 14px; color: var(--ink-3); margin: 0; }
 
-  .modal { width: 100%; max-width: 560px; margin: 0; }
-  .modal h3 { margin: 0 0 4px; font-size: 18px; }
+  .search-row { display: flex; gap: 8px; }
+  .search-row input { flex: 1; }
 
-  .results { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 12px; margin-top: 14px; max-height: 340px; overflow-y: auto; padding: 4px; }
-  .result { background: none; color: var(--ink); padding: 6px; border-radius: 6px; border: 2px solid transparent; text-align: left; font-weight: normal; }
-  .result.selected { border-color: var(--accent); background: var(--accent-soft); }
-  .result .cover { margin-bottom: 6px; }
-  .result .rt { font-size: 12px; font-weight: 600; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .result .ra { font-size: 11px; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .results { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; margin-top: 16px; max-height: 360px; overflow-y: auto; padding: 4px; }
+  .result { background: none; color: var(--ink); padding: 8px; border-radius: 12px; text-align: left; font-weight: normal; }
+  .result:hover:not(:disabled) { background: var(--field); opacity: 1; }
+  .result.selected { background: var(--accent-soft); box-shadow: inset 0 0 0 2px var(--accent); }
+  .result .cover { margin-bottom: 8px; }
+  .result .cover.plain .t { font-size: 11px; }
+  .result .rt { font-size: 12px; font-weight: 600; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .result .ra { font-size: 11px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
 
   .kind-pick { display: flex; gap: 8px; }
   .kind-pick label {
     flex: 1;
     margin: 0;
-    border: 1px solid var(--line);
-    border-radius: 6px;
-    padding: 10px;
+    background: var(--field);
+    border-radius: 12px;
+    padding: 12px;
     text-align: center;
     font-size: 14px;
-    color: var(--ink);
+    font-weight: 500;
+    color: var(--ink-2);
     cursor: pointer;
+    transition: background 0.15s;
   }
   .kind-pick input { display: none; }
-  .kind-pick label:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+  .kind-pick label:has(input:checked) { background: var(--ink); color: white; font-weight: 600; }
 
-  .selected-book { display: flex; gap: 12px; align-items: center; margin-top: 8px; }
-  .selected-book .cover { width: 56px; flex: 0 0 56px; }
+  .selected-book { display: flex; gap: 16px; align-items: center; }
+  .selected-book .cover { width: 64px; flex: 0 0 64px; }
   .selected-book .cover.plain .t { font-size: 9px; }
+  .selected-book .cover.plain .a { display: none; }
+  .selected-book .photo-pick { flex-direction: column; align-items: flex-start; gap: 2px; margin-left: -10px; }
 
   .lightbox { align-items: center; cursor: zoom-out; }
-  .lightbox img { max-width: 100%; max-height: 90vh; border-radius: 6px; }
+  .lightbox img { max-width: 100%; max-height: 90vh; border-radius: 10px; box-shadow: 0 20px 60px rgba(0,0,0,0.4); }
 
   /* ---- 로그인 ---- */
-  .auth-title { font-size: 15px; font-weight: 700; margin-bottom: 16px; }
+  .auth-box { max-width: 420px; padding: 32px; }
+  .auth-title { font-family: var(--serif); font-size: 20px; font-weight: 700; margin-bottom: 20px; }
   .auth-box input { margin-bottom: 10px; }
-  .auth-actions { display: flex; gap: 8px; margin-top: 4px; }
+  .auth-actions { display: flex; gap: 8px; margin-top: 8px; }
   .auth-actions button { flex: 1; }
-  .auth-error { color: var(--danger); font-size: 13px; margin-bottom: 10px; display: none; }
+  .auth-error { color: var(--danger); font-size: 13px; margin-bottom: 12px; display: none; line-height: 1.5; }
 
-  .logout-btn { background: none; color: var(--ink-soft); border: 1px solid var(--line); font-size: 12px; padding: 6px 12px; flex: none; }
+  @media (max-width: 520px) {
+    body { padding-top: 40px; }
+    h1 { font-size: 28px; }
+    .hero { gap: 20px; }
+    .hero .cover { width: 104px; flex-basis: 104px; }
+    .hero h2 { font-size: 22px; }
+    .passage { padding: 26px 20px 14px; }
+    .shelf { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
+    .user-email { display: none; }
+  }
 </style>
 </head>
 <body>
 
 <div class="page">
-  <header>
+  <header class="masthead">
+    <div class="eyebrow">READING NOTES</div>
     <h1>나의 독서 노트</h1>
-    <div class="subtitle">와닿은 문장을 적고, 그 의미와 내 생각을 정리해요.</div>
+    <p class="subtitle">와닿은 문장을 적고, 그 의미와 내 생각을 정리해요.</p>
   </header>
 
   <!-- 로그인 전에만 보이는 화면 -->
   <div id="authSection" class="card auth-box">
-    <div class="auth-title">로그인 / 회원가입</div>
+    <div class="auth-title">시작하기</div>
     <div class="auth-error" id="authError"></div>
     <input type="email" id="authEmail" placeholder="이메일" autocomplete="email">
     <input type="password" id="authPassword" placeholder="비밀번호 (6자 이상)" autocomplete="current-password">
@@ -375,16 +538,16 @@
 
   <!-- 로그인 후에만 보이는 화면 -->
   <div id="appSection" class="hidden">
-    <div class="topbar">
-      <div class="user-email" id="userEmail"></div>
-      <button id="logoutBtn" class="logout-btn">로그아웃</button>
+    <div class="topbar" id="topbar">
+      <nav class="tabs" id="tabs">
+        <a href="#" data-tab="shelf">책장</a>
+        <a href="#topics" data-tab="topics">주제별</a>
+      </nav>
+      <div class="account">
+        <span class="user-email" id="userEmail"></span>
+        <button id="logoutBtn" class="icon-btn">로그아웃</button>
+      </div>
     </div>
-
-    <!-- 책장 / 주제별 전환 -->
-    <nav class="tabs" id="tabs">
-      <a href="#" data-tab="shelf">책장</a>
-      <a href="#topics" data-tab="topics">주제별</a>
-    </nav>
 
     <!-- 화면 1: 책장 -->
     <div id="shelfView">
@@ -401,23 +564,33 @@
 
     <!-- 화면 3: 책 한 권 -->
     <div id="bookView" class="hidden">
-      <button class="back" id="backBtn">← 책장</button>
+      <button class="back" id="backBtn">← 책장으로</button>
 
-      <div class="book-header">
+      <section class="hero">
         <div id="bookViewCover"></div>
         <div>
           <span class="kind-badge" id="bookViewKind"></span>
           <h2 id="bookViewTitle"></h2>
           <div class="book-meta" id="bookViewAuthor"></div>
+          <div class="book-stats" id="bookViewStats"></div>
           <div class="book-tools">
             <button class="icon-btn" id="editBookBtn">책 정보·표지 바꾸기</button>
-            <button class="icon-btn danger" id="deleteBookBtn">책 삭제</button>
+            <button class="icon-btn danger" id="deleteBookBtn">삭제</button>
           </div>
         </div>
-      </div>
+      </section>
 
-      <div class="card">
-        <div class="card-title" id="formTitle">기록하기</div>
+      <!-- 접혀 있는 '새 기록' 버튼 -->
+      <button class="compose-open" id="composeOpenBtn" type="button">
+        <span class="plus">+</span><span id="composeOpenText">와닿은 문장 기록하기</span>
+      </button>
+
+      <!-- 펼쳐지는 기록 입력 -->
+      <div class="card composer hidden" id="composer">
+        <div class="composer-head">
+          <div class="composer-title" id="formTitle">기록하기</div>
+          <button class="icon-btn" id="composeCloseBtn" type="button">접기</button>
+        </div>
         <div class="row">
           <div>
             <label for="quoteInput" id="quoteLabel">와닿은 문장</label>
@@ -428,7 +601,10 @@
             <input id="pageInput" placeholder="123" inputmode="numeric">
           </div>
         </div>
-        <div class="hint">📷 아이패드에서는 입력칸을 한 번 탭하고 <b>텍스트 스캔</b>을 누르면 카메라로 책 글자를 바로 넣을 수 있어요.</div>
+        <div class="hint">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 9h10M7 13h10M7 17h6"/></svg>
+          <span>아이패드에서는 입력칸을 한 번 탭하고 <b>텍스트 스캔</b>을 누르면 카메라로 책 글자를 바로 넣을 수 있어요.</span>
+        </div>
 
         <label for="meaningInput" id="meaningLabel">이 문장의 의미</label>
         <textarea id="meaningInput"></textarea>
@@ -439,10 +615,10 @@
         <label for="tagsInput">주제 태그</label>
         <input id="tagsInput" placeholder="예: 용기 성장 관계  (띄어쓰기나 쉼표로 구분)">
 
-        <label>페이지 사진 (선택)</label>
+        <label>페이지 사진</label>
         <div class="photo-pick">
           <input type="file" id="photoInput" accept="image/*">
-          <button class="icon-btn" type="button" id="photoPickBtn">사진 찍기 / 고르기</button>
+          <button class="btn-secondary" type="button" id="photoPickBtn">사진 찍기 / 고르기</button>
           <img id="photoPreview" class="photo-thumb hidden" alt="">
           <button class="icon-btn danger hidden" type="button" id="photoClearBtn">빼기</button>
         </div>
@@ -452,7 +628,7 @@
         </div>
       </div>
 
-      <div class="section-title" id="passageCount" style="font-size:13px;color:var(--ink-soft);font-weight:600;margin-bottom:12px;"></div>
+      <div class="section-title" id="passageCount"></div>
       <div id="passageList"></div>
     </div>
   </div>
@@ -462,12 +638,12 @@
 <div class="overlay hidden" id="bookModal">
   <div class="card modal">
     <h3 id="bookModalTitle">책 추가</h3>
-    <div class="hint">제목으로 검색해서 표지를 고르세요. 찾는 책이 없으면 아래에 직접 적어도 돼요.</div>
+    <p class="sub">제목으로 검색해서 표지를 고르세요. 찾는 책이 없으면 아래에 직접 적어도 돼요.</p>
 
     <label for="searchInput">책 검색</label>
-    <div class="row">
+    <div class="search-row">
       <input id="searchInput" placeholder="제목이나 지은이" enterkeyhint="search">
-      <button id="searchBtn" style="flex:none;">검색</button>
+      <button id="searchBtn">검색</button>
     </div>
     <div class="results hidden" id="searchResults"></div>
 
@@ -552,7 +728,7 @@
   };
 
   // 표지 이미지가 없는 책은 제목으로 색을 정해서 대신 표지를 만든다
-  const PLAIN_COLORS = ['#5b7c99', '#8a6d3b', '#6b8f71', '#9a5b5b', '#6d6a9c', '#4f7f84', '#a0703c', '#7a7a7a'];
+  const PLAIN_COLORS = ['#2f4a40', '#5b2f2f', '#263850', '#5c5233', '#3e3a52', '#7a4a2b', '#2d4f56', '#45433f'];
   function plainColor(title) {
     let h = 0;
     for (const ch of title) h = (h * 31 + ch.codePointAt(0)) >>> 0;
@@ -565,6 +741,7 @@
     return (
       '<div class="cover plain" style="background-color:' + plainColor(title || '?') + '">' +
         '<div class="t">' + esc(title || '제목') + '</div>' +
+        '<div class="o"></div>' +
         '<div class="a">' + esc(author || '') + '</div>' +
       '</div>'
     );
@@ -697,7 +874,7 @@
 
     if (error) {
       console.error(error);
-      $('shelf').innerHTML = '<div class="empty">불러오기에 실패했어요 😢</div>';
+      $('shelf').innerHTML = '<div class="empty">불러오지 못했어요. 잠시 뒤 다시 열어주세요.</div>';
       return;
     }
 
@@ -705,8 +882,7 @@
 
     const addSlot =
       '<button class="slot add-slot" id="addBookSlot" type="button">' +
-        '<div class="cover">+<br>책 추가</div>' +
-        '<div class="slot-count"></div>' +
+        '<div class="cover"><span class="plus">+</span>책 추가</div>' +
       '</button>';
 
     $('shelf').innerHTML = addSlot + data.map(function (book) {
@@ -715,7 +891,7 @@
       return (
         '<a class="slot" href="#book/' + book.id + '" title="' + esc(book.title) + '">' +
           coverHtml(book.title, book.author, url) +
-          '<div class="slot-count">' + (count ? '문장 ' + count : '') + '</div>' +
+          '<div class="slot-count" title="기록 ' + count + '개">' + (count || '') + '</div>' +
         '</a>'
       );
     }).join('');
@@ -931,7 +1107,9 @@
     $('bookViewKind').textContent = k.name;
 
     // 책 종류에 맞게 입력칸 이름 바꾸기
-    $('formTitle').textContent = data.kind === 'study' ? '배운 것 기록하기' : '와닿은 문장 기록하기';
+    const formTitle = data.kind === 'study' ? '배운 것 기록하기' : '와닿은 문장 기록하기';
+    $('formTitle').textContent = formTitle;
+    $('composeOpenText').textContent = formTitle;
     $('quoteLabel').textContent = k.quote;
     $('meaningLabel').textContent = k.meaning;
     $('thoughtLabel').textContent = k.thought;
@@ -943,6 +1121,14 @@
   }
 
   $('editBookBtn').addEventListener('click', () => openBookModal(currentBook));
+
+  // 기록 입력칸 접기 / 펴기
+  function setComposer(open) {
+    $('composer').classList.toggle('hidden', !open);
+    $('composeOpenBtn').classList.toggle('hidden', open);
+  }
+  $('composeOpenBtn').addEventListener('click', () => { setComposer(true); $('quoteInput').focus(); });
+  $('composeCloseBtn').addEventListener('click', () => setComposer(false));
 
   $('deleteBookBtn').addEventListener('click', async function () {
     if (!confirm('"' + currentBook.title + '"을(를) 삭제할까요?\n기록한 문장과 사진도 모두 함께 지워지고, 되돌릴 수 없어요.')) return;
@@ -1028,11 +1214,13 @@
 
     if (error) {
       console.error(error);
-      $('passageList').innerHTML = '<div class="empty">불러오기에 실패했어요 😢</div>';
+      $('passageList').innerHTML = '<div class="empty">불러오지 못했어요. 잠시 뒤 다시 열어주세요.</div>';
       return;
     }
 
-    $('passageCount').textContent = '기록 ' + data.length + '개';
+    $('passageCount').textContent = data.length ? '기록 ' + data.length : '';
+    $('bookViewStats').textContent = data.length ? '기록 ' + data.length + '개' : '아직 기록이 없어요';
+    setComposer(data.length === 0); // 기록이 없으면 입력칸을 펼쳐둔다
     passagesTarget = 'passageList';
     reloadPassages = loadPassages;
     editingId = null;
@@ -1054,17 +1242,16 @@
     box.innerHTML = passages.map(function (p) {
       const book = showBook ? p.books : currentBook;
       const k = KINDS[book?.kind] || KINDS.literature;
-      const meta =
-        (showBook ? '<a href="#book/' + p.book_id + '">' + esc(book.title) + '</a> · ' : '') +
-        formatDate(p.created_at) + (p.page ? ' · ' + esc(p.page) + '쪽' : '');
+      const meta = formatDate(p.created_at) + (p.page ? ' · ' + esc(p.page) + '쪽' : '');
+      const bookLine = showBook ? '<div class="passage-book"><a href="#book/' + p.book_id + '">' + esc(book.title) + '</a></div>' : '';
 
       // 수정 중인 카드
       if (p.id === editingId) {
         const photoUrl = editPhotoFile ? URL.createObjectURL(editPhotoFile) : (!editPhotoRemove && urls[p.photo_path]);
         return (
-          '<div class="passage">' +
-            '<div class="passage-top"><span>' + meta + '</span></div>' +
-            '<label>' + k.quote + '</label>' +
+          '<div class="passage editing">' +
+            bookLine +
+            '<label style="margin-top:0">' + k.quote + '</label>' +
             '<textarea class="quote-input" data-field="quote">' + esc(p.quote) + '</textarea>' +
             '<label>쪽</label><input data-field="page" value="' + esc(p.page) + '">' +
             '<label>' + k.meaning + '</label><textarea data-field="meaning">' + esc(p.meaning) + '</textarea>' +
@@ -1073,11 +1260,11 @@
             '<label>페이지 사진</label>' +
             '<div class="photo-pick">' +
               '<input type="file" accept="image/*" data-edit-photo>' +
-              '<button class="icon-btn" type="button" data-pick-photo>' + (photoUrl ? '사진 바꾸기' : '사진 넣기') + '</button>' +
+              '<button class="btn-secondary" type="button" data-pick-photo>' + (photoUrl ? '사진 바꾸기' : '사진 넣기') + '</button>' +
               (photoUrl ? '<img class="photo-thumb" src="' + esc(photoUrl) + '" alt=""><button class="icon-btn danger" type="button" data-drop-photo>빼기</button>' : '') +
             '</div>' +
             '<div class="actions">' +
-              '<button class="icon-btn" data-cancel="' + p.id + '">취소</button>' +
+              '<button class="btn-secondary" data-cancel="' + p.id + '">취소</button>' +
               '<button data-save="' + p.id + '">저장</button>' +
             '</div>' +
           '</div>'
@@ -1086,22 +1273,23 @@
 
       // 평소 카드
       return (
-        '<div class="passage">' +
-          '<div class="passage-top">' +
-            '<span>' + meta + '</span>' +
+        '<article class="passage">' +
+          bookLine +
+          '<blockquote>' + esc(p.quote) + '</blockquote>' +
+          (p.meaning ? '<div class="note"><div class="note-label">' + k.meaning + '</div><div class="note-text">' + esc(p.meaning) + '</div></div>' : '') +
+          (p.thought ? '<div class="note"><div class="note-label">' + k.thought + '</div><div class="note-text">' + esc(p.thought) + '</div></div>' : '') +
+          (p.photo_path && urls[p.photo_path] ? '<img class="passage-photo" src="' + esc(urls[p.photo_path]) + '" data-zoom alt="페이지 사진">' : '') +
+          ((p.tags || []).length
+            ? '<div class="tag-list">' + p.tags.map((t) => '<a class="tag" href="#topics/' + encodeURIComponent(t) + '">#' + esc(t) + '</a>').join('') + '</div>'
+            : '') +
+          '<div class="passage-foot">' +
+            '<span class="passage-meta">' + meta + '</span>' +
             '<div class="passage-actions">' +
               '<button class="icon-btn" data-edit="' + p.id + '">수정</button>' +
               '<button class="icon-btn danger" data-delete="' + p.id + '">삭제</button>' +
             '</div>' +
           '</div>' +
-          '<blockquote>' + esc(p.quote) + '</blockquote>' +
-          (p.meaning ? '<div class="note-label">' + k.meaning + '</div><div class="note-text">' + esc(p.meaning) + '</div>' : '') +
-          (p.thought ? '<div class="note-label">' + k.thought + '</div><div class="note-text">' + esc(p.thought) + '</div>' : '') +
-          (p.photo_path && urls[p.photo_path] ? '<img class="passage-photo" src="' + esc(urls[p.photo_path]) + '" data-zoom alt="페이지 사진">' : '') +
-          ((p.tags || []).length
-            ? '<div class="tag-list">' + p.tags.map((t) => '<a class="tag" href="#topics/' + encodeURIComponent(t) + '">#' + esc(t) + '</a>').join('') + '</div>'
-            : '') +
-        '</div>'
+        '</article>'
       );
     }).join('');
   }
@@ -1207,7 +1395,7 @@
     const { data, error } = await sb.from('passages').select('tags');
     if (error) {
       console.error(error);
-      $('tagChips').innerHTML = '<div class="empty">불러오기에 실패했어요 😢</div>';
+      $('tagChips').innerHTML = '<div class="empty">불러오지 못했어요. 잠시 뒤 다시 열어주세요.</div>';
       return;
     }
 
@@ -1242,7 +1430,7 @@
 
     if (res.error) {
       console.error(res.error);
-      $('topicPassages').innerHTML = '<div class="empty">불러오기에 실패했어요 😢</div>';
+      $('topicPassages').innerHTML = '<div class="empty">불러오지 못했어요. 잠시 뒤 다시 열어주세요.</div>';
       return;
     }
     await renderPassages(res.data);
