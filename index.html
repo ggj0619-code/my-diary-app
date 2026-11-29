@@ -3,6 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- 아이패드 홈 화면에 추가하면 앱처럼 열리게 -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="독서 노트">
 <title>나의 독서 노트</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
@@ -14,6 +17,9 @@
     --accent-soft: #dfe8ee;
     --line: #d8d2c4;
     --quote: #8a6d3b;
+    --wood: #b98a5a;
+    --wood-dark: #8c6239;
+    --danger: #b3454a;
   }
 
   * { box-sizing: border-box; }
@@ -26,12 +32,12 @@
     font-family: -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
     display: flex;
     justify-content: center;
-    padding: 48px 16px;
+    padding: 40px 16px 64px;
   }
 
-  .page { width: 100%; max-width: 620px; }
+  .page { width: 100%; max-width: 760px; }
 
-  header { margin-bottom: 28px; }
+  header { margin-bottom: 24px; }
 
   h1 {
     font-family: Georgia, "Nanum Myeongjo", serif;
@@ -47,14 +53,14 @@
     border: 1px solid var(--line);
     border-radius: 10px;
     padding: 20px;
-    margin-bottom: 28px;
+    margin-bottom: 24px;
   }
 
   .card-title {
     font-size: 13px;
     color: var(--accent);
-    font-weight: 600;
-    margin-bottom: 12px;
+    font-weight: 700;
+    margin-bottom: 4px;
   }
 
   label {
@@ -62,7 +68,7 @@
     font-size: 12px;
     color: var(--ink-soft);
     font-weight: 600;
-    margin: 12px 0 6px;
+    margin: 14px 0 6px;
   }
 
   input, textarea {
@@ -70,7 +76,7 @@
     padding: 10px 12px;
     border: 1px solid var(--line);
     border-radius: 6px;
-    font-size: 15px;
+    font-size: 16px; /* 16px 미만이면 아이패드/아이폰이 입력할 때 화면을 확대해버린다 */
     line-height: 1.6;
     font-family: inherit;
     color: var(--ink);
@@ -81,17 +87,13 @@
   input:focus, textarea:focus { border-color: var(--accent); }
 
   textarea { min-height: 80px; resize: vertical; }
+  textarea.quote-input { min-height: 110px; font-family: Georgia, "Nanum Myeongjo", serif; }
 
-  textarea.quote-input {
-    min-height: 100px;
-    font-family: Georgia, "Nanum Myeongjo", serif;
-  }
+  .row { display: flex; gap: 8px; align-items: flex-start; }
+  .row > * { flex: 1; min-width: 0; }
+  .row > .narrow { flex: 0 0 100px; }
 
-  .row { display: flex; gap: 8px; }
-  .row > * { flex: 1; }
-  .row .narrow { flex: 0 0 110px; }
-
-  .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+  .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
 
   button {
     background: var(--accent);
@@ -108,90 +110,154 @@
   button:disabled { opacity: 0.5; cursor: not-allowed; }
   button:hover:not(:disabled) { opacity: 0.9; }
 
-  .btn-secondary {
-    background: white;
-    color: var(--accent);
-    border: 1px solid var(--accent);
-  }
+  .btn-secondary { background: white; color: var(--accent); border: 1px solid var(--accent); }
 
   .icon-btn {
     background: none;
     color: var(--ink-soft);
     border: 1px solid var(--line);
-    padding: 4px 10px;
+    padding: 5px 10px;
     font-size: 12px;
     font-weight: 500;
     border-radius: 5px;
   }
 
   .icon-btn:hover:not(:disabled) { background: var(--accent-soft); color: var(--accent); opacity: 1; }
-  .icon-btn.danger:hover:not(:disabled) { background: #fbe4e4; color: #b3454a; }
+  .icon-btn.danger:hover:not(:disabled) { background: #fbe4e4; color: var(--danger); }
 
-  .section-title {
-    font-size: 13px;
-    color: var(--ink-soft);
-    margin-bottom: 12px;
+  .hint { font-size: 12px; color: var(--ink-soft); line-height: 1.5; margin-top: 6px; }
+
+  .empty { color: var(--ink-soft); font-size: 14px; text-align: center; padding: 28px 0; }
+
+  .hidden { display: none !important; }
+
+  /* ---- 위쪽: 계정 + 보기 전환 ---- */
+  .topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 20px; }
+  .user-email { font-size: 13px; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .tabs { display: inline-flex; background: white; border: 1px solid var(--line); border-radius: 8px; padding: 3px; margin-bottom: 20px; }
+  .tabs a {
+    padding: 7px 18px;
+    border-radius: 6px;
+    font-size: 14px;
     font-weight: 600;
+    color: var(--ink-soft);
+    text-decoration: none;
+  }
+  .tabs a.active { background: var(--accent); color: white; }
+
+  /* ---- 책장 ---- */
+  .bookcase {
+    background: #efe6d6;
+    border: 1px solid #ddcdb3;
+    border-radius: 10px;
+    padding: 24px 14px 8px;
   }
 
-  /* ---- 서재(책 목록) ---- */
-  .book {
+  .shelf {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+    column-gap: 0;      /* 칸 사이 간격을 0으로 해야 선반 나무판이 이어져 보인다 */
+    row-gap: 26px;
+  }
+
+  .slot {
     display: flex;
-    justify-content: space-between;
+    flex-direction: column;
     align-items: center;
-    gap: 12px;
-    background: white;
-    border: 1px solid var(--line);
-    border-left: 4px solid var(--accent);
-    border-radius: 6px;
-    padding: 14px 16px;
-    margin-bottom: 10px;
-    cursor: pointer;
+    justify-content: flex-end;
+    padding: 0 9px;
+    border-bottom: 12px solid var(--wood);       /* 선반 나무판 */
+    box-shadow: 0 5px 0 0 var(--wood-dark);      /* 나무판 두께 */
     text-decoration: none;
     color: inherit;
-  }
-
-  .book:hover { border-color: var(--accent); }
-
-  .book-title {
-    font-family: Georgia, "Nanum Myeongjo", serif;
-    font-size: 17px;
-    font-weight: 700;
-  }
-
-  .book-author { font-size: 13px; color: var(--ink-soft); margin-top: 2px; }
-
-  .book-count {
-    font-size: 12px;
-    color: var(--accent);
-    background: var(--accent-soft);
-    border-radius: 999px;
-    padding: 3px 10px;
-    white-space: nowrap;
-  }
-
-  /* ---- 책 상세 ---- */
-  .back {
+    cursor: pointer;
     background: none;
-    color: var(--accent);
-    padding: 0;
-    font-size: 14px;
-    margin-bottom: 16px;
+    border-radius: 0;
+    font-weight: normal;
   }
 
-  .book-header {
+  .cover {
+    width: 100%;
+    aspect-ratio: 2 / 3;
+    border-radius: 2px 5px 5px 2px;
+    box-shadow: 2px 3px 8px rgba(0,0,0,0.25), inset 3px 0 0 rgba(0,0,0,0.12);
+    background: #ccc center / cover no-repeat;
+    transition: transform 0.15s;
+    overflow: hidden;
+  }
+
+  .slot:hover .cover { transform: translateY(-6px); }
+  .slot.filler { cursor: default; }
+
+  /* 표지 이미지가 없을 때 대신 보여주는 표지 */
+  .cover.plain {
     display: flex;
+    flex-direction: column;
     justify-content: space-between;
-    align-items: flex-start;
-    gap: 12px;
-    margin-bottom: 20px;
+    padding: 12px 9px;
+    color: white;
+    font-family: Georgia, "Nanum Myeongjo", serif;
+  }
+  .cover.plain .t { font-size: 14px; font-weight: 700; line-height: 1.3; word-break: keep-all; }
+  .cover.plain .a { font-size: 10px; opacity: 0.85; }
+
+  .add-slot .cover {
+    background: rgba(255,255,255,0.55);
+    border: 2px dashed var(--wood);
+    box-shadow: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--wood-dark);
+    font-size: 13px;
+    font-weight: 700;
+    text-align: center;
+    line-height: 1.5;
   }
 
-  .book-header h2 {
-    font-family: Georgia, "Nanum Myeongjo", serif;
-    font-size: 24px;
-    margin: 0;
+  .slot-count { font-size: 11px; color: var(--wood-dark); margin: 6px 0 4px; height: 14px; }
+
+  /* ---- 주제별 ---- */
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+  .chip {
+    background: white;
+    border: 1px solid var(--line);
+    color: var(--ink);
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-size: 14px;
+    font-weight: 500;
+    text-decoration: none;
   }
+  .chip small { color: var(--ink-soft); margin-left: 4px; }
+  .chip.active { background: var(--accent); border-color: var(--accent); color: white; }
+  .chip.active small { color: rgba(255,255,255,0.8); }
+
+  /* ---- 책 한 권 ---- */
+  .back { background: none; color: var(--accent); padding: 0; font-size: 14px; margin-bottom: 16px; }
+
+  .book-header { display: flex; gap: 18px; align-items: flex-end; margin-bottom: 22px; }
+  .book-header .cover { width: 96px; flex: 0 0 96px; }
+  .book-header .cover.plain .t { font-size: 12px; }
+  .book-header h2 { font-family: Georgia, "Nanum Myeongjo", serif; font-size: 24px; margin: 0 0 4px; word-break: keep-all; }
+  .book-meta { font-size: 13px; color: var(--ink-soft); }
+  .book-tools { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+
+  .kind-badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--quote);
+    background: #f3ebdc;
+    border-radius: 4px;
+    padding: 2px 7px;
+    margin-bottom: 6px;
+  }
+
+  .photo-pick { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .photo-pick input[type=file] { display: none; }
+  .photo-thumb { width: 64px; height: 64px; object-fit: cover; border-radius: 6px; border: 1px solid var(--line); }
 
   .passage {
     background: white;
@@ -205,11 +271,13 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 8px;
     margin-bottom: 10px;
     font-size: 12px;
     color: var(--ink-soft);
   }
 
+  .passage-top a { color: var(--accent); font-weight: 700; text-decoration: none; }
   .passage-actions { display: flex; gap: 6px; }
 
   blockquote {
@@ -220,61 +288,69 @@
     font-size: 16px;
     line-height: 1.75;
     white-space: pre-wrap;
-    color: var(--ink);
   }
 
-  .note-label {
-    font-size: 12px;
-    font-weight: 700;
-    color: var(--accent);
-    margin-top: 10px;
+  .note-label { font-size: 12px; font-weight: 700; color: var(--accent); margin-top: 10px; }
+  .note-text { font-size: 14px; line-height: 1.65; white-space: pre-wrap; margin-top: 2px; }
+
+  .tag-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .tag { font-size: 12px; color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 2px 10px; text-decoration: none; }
+
+  .passage-photo { margin-top: 12px; max-width: 180px; max-height: 180px; border-radius: 6px; border: 1px solid var(--line); cursor: zoom-in; display: block; }
+
+  /* ---- 팝업 (책 추가 / 사진 크게 보기) ---- */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(30, 30, 30, 0.45);
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 40px 16px;
+    overflow-y: auto;
+    z-index: 10;
   }
 
-  .note-text {
-    font-size: 14px;
-    line-height: 1.65;
-    white-space: pre-wrap;
-    margin-top: 2px;
-  }
+  .modal { width: 100%; max-width: 560px; margin: 0; }
+  .modal h3 { margin: 0 0 4px; font-size: 18px; }
 
-  .empty {
-    color: var(--ink-soft);
-    font-size: 14px;
+  .results { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 12px; margin-top: 14px; max-height: 340px; overflow-y: auto; padding: 4px; }
+  .result { background: none; color: var(--ink); padding: 6px; border-radius: 6px; border: 2px solid transparent; text-align: left; font-weight: normal; }
+  .result.selected { border-color: var(--accent); background: var(--accent-soft); }
+  .result .cover { margin-bottom: 6px; }
+  .result .rt { font-size: 12px; font-weight: 600; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .result .ra { font-size: 11px; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .kind-pick { display: flex; gap: 8px; }
+  .kind-pick label {
+    flex: 1;
+    margin: 0;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 10px;
     text-align: center;
-    padding: 24px 0;
+    font-size: 14px;
+    color: var(--ink);
+    cursor: pointer;
   }
+  .kind-pick input { display: none; }
+  .kind-pick label:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+
+  .selected-book { display: flex; gap: 12px; align-items: center; margin-top: 8px; }
+  .selected-book .cover { width: 56px; flex: 0 0 56px; }
+  .selected-book .cover.plain .t { font-size: 9px; }
+
+  .lightbox { align-items: center; cursor: zoom-out; }
+  .lightbox img { max-width: 100%; max-height: 90vh; border-radius: 6px; }
 
   /* ---- 로그인 ---- */
   .auth-title { font-size: 15px; font-weight: 700; margin-bottom: 16px; }
   .auth-box input { margin-bottom: 10px; }
   .auth-actions { display: flex; gap: 8px; margin-top: 4px; }
   .auth-actions button { flex: 1; }
+  .auth-error { color: var(--danger); font-size: 13px; margin-bottom: 10px; display: none; }
 
-  .auth-error {
-    color: #b3454a;
-    font-size: 13px;
-    margin-bottom: 10px;
-    display: none;
-  }
-
-  .topbar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 24px;
-  }
-
-  .user-email { font-size: 13px; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; }
-
-  .logout-btn {
-    background: none;
-    color: var(--ink-soft);
-    border: 1px solid var(--line);
-    font-size: 12px;
-    padding: 6px 12px;
-  }
-
-  .hidden { display: none; }
+  .logout-btn { background: none; color: var(--ink-soft); border: 1px solid var(--line); font-size: 12px; padding: 6px 12px; flex: none; }
 </style>
 </head>
 <body>
@@ -304,84 +380,147 @@
       <button id="logoutBtn" class="logout-btn">로그아웃</button>
     </div>
 
-    <!-- 화면 1: 내 서재 (책 목록) -->
-    <div id="libraryView">
-      <div class="card">
-        <div class="card-title">새 책 추가</div>
-        <div class="row">
-          <input id="bookTitle" placeholder="책 제목">
-          <input id="bookAuthor" placeholder="지은이 (선택)">
-        </div>
-        <div class="actions">
-          <button id="addBookBtn">추가하기</button>
-        </div>
-      </div>
+    <!-- 책장 / 주제별 전환 -->
+    <nav class="tabs" id="tabs">
+      <a href="#" data-tab="shelf">책장</a>
+      <a href="#topics" data-tab="topics">주제별</a>
+    </nav>
 
-      <div class="section-title">내 서재</div>
-      <div id="bookList"><div class="empty">불러오는 중...</div></div>
+    <!-- 화면 1: 책장 -->
+    <div id="shelfView">
+      <div class="bookcase">
+        <div class="shelf" id="shelf"><div class="empty">불러오는 중...</div></div>
+      </div>
     </div>
 
-    <!-- 화면 2: 책 한 권 (문장 목록) -->
+    <!-- 화면 2: 주제별 -->
+    <div id="topicsView" class="hidden">
+      <div class="chips" id="tagChips"></div>
+      <div id="topicPassages"></div>
+    </div>
+
+    <!-- 화면 3: 책 한 권 -->
     <div id="bookView" class="hidden">
-      <button class="back" id="backBtn">← 내 서재</button>
+      <button class="back" id="backBtn">← 책장</button>
 
       <div class="book-header">
+        <div id="bookViewCover"></div>
         <div>
+          <span class="kind-badge" id="bookViewKind"></span>
           <h2 id="bookViewTitle"></h2>
-          <div class="book-author" id="bookViewAuthor"></div>
+          <div class="book-meta" id="bookViewAuthor"></div>
+          <div class="book-tools">
+            <button class="icon-btn" id="editBookBtn">책 정보·표지 바꾸기</button>
+            <button class="icon-btn danger" id="deleteBookBtn">책 삭제</button>
+          </div>
         </div>
-        <button class="icon-btn danger" id="deleteBookBtn">책 삭제</button>
       </div>
 
       <div class="card">
-        <div class="card-title">와닿은 문장 기록하기</div>
+        <div class="card-title" id="formTitle">기록하기</div>
         <div class="row">
           <div>
-            <label for="quoteInput">문장 / 구절</label>
+            <label for="quoteInput" id="quoteLabel">와닿은 문장</label>
+            <textarea id="quoteInput" class="quote-input"></textarea>
           </div>
           <div class="narrow">
             <label for="pageInput">쪽</label>
+            <input id="pageInput" placeholder="123" inputmode="numeric">
           </div>
         </div>
-        <div class="row">
-          <textarea id="quoteInput" class="quote-input" placeholder="책에서 마음에 남은 문장을 그대로 옮겨 적어요"></textarea>
-          <input id="pageInput" class="narrow" placeholder="예: 123" style="align-self: flex-start;">
+        <div class="hint">📷 아이패드에서는 입력칸을 한 번 탭하고 <b>텍스트 스캔</b>을 누르면 카메라로 책 글자를 바로 넣을 수 있어요.</div>
+
+        <label for="meaningInput" id="meaningLabel">이 문장의 의미</label>
+        <textarea id="meaningInput"></textarea>
+
+        <label for="thoughtInput" id="thoughtLabel">나의 생각</label>
+        <textarea id="thoughtInput"></textarea>
+
+        <label for="tagsInput">주제 태그</label>
+        <input id="tagsInput" placeholder="예: 용기 성장 관계  (띄어쓰기나 쉼표로 구분)">
+
+        <label>페이지 사진 (선택)</label>
+        <div class="photo-pick">
+          <input type="file" id="photoInput" accept="image/*">
+          <button class="icon-btn" type="button" id="photoPickBtn">사진 찍기 / 고르기</button>
+          <img id="photoPreview" class="photo-thumb hidden" alt="">
+          <button class="icon-btn danger hidden" type="button" id="photoClearBtn">빼기</button>
         </div>
-        <label for="meaningInput">이 문장의 의미</label>
-        <textarea id="meaningInput" placeholder="작가가 말하려는 것은 무엇일까요? (선택)"></textarea>
-        <label for="thoughtInput">나의 생각</label>
-        <textarea id="thoughtInput" placeholder="왜 와닿았나요? 떠오른 경험이나 생각 (선택)"></textarea>
+
         <div class="actions">
           <button id="savePassageBtn">저장하기</button>
         </div>
       </div>
 
-      <div class="section-title" id="passageCount">기록한 문장</div>
+      <div class="section-title" id="passageCount" style="font-size:13px;color:var(--ink-soft);font-weight:600;margin-bottom:12px;"></div>
       <div id="passageList"></div>
     </div>
   </div>
 </div>
 
+<!-- 팝업: 책 추가 / 책 정보 바꾸기 -->
+<div class="overlay hidden" id="bookModal">
+  <div class="card modal">
+    <h3 id="bookModalTitle">책 추가</h3>
+    <div class="hint">제목으로 검색해서 표지를 고르세요. 찾는 책이 없으면 아래에 직접 적어도 돼요.</div>
+
+    <label for="searchInput">책 검색</label>
+    <div class="row">
+      <input id="searchInput" placeholder="제목이나 지은이" enterkeyhint="search">
+      <button id="searchBtn" style="flex:none;">검색</button>
+    </div>
+    <div class="results hidden" id="searchResults"></div>
+
+    <label for="bookTitle">제목</label>
+    <input id="bookTitle">
+    <label for="bookAuthor">지은이</label>
+    <input id="bookAuthor">
+
+    <label>어떤 책인가요?</label>
+    <div class="kind-pick">
+      <label><input type="radio" name="kind" value="literature" checked>소설 · 에세이</label>
+      <label><input type="radio" name="kind" value="study">공부 · 실용서</label>
+    </div>
+
+    <label>표지</label>
+    <div class="selected-book">
+      <div id="modalCover"></div>
+      <div class="photo-pick">
+        <input type="file" id="coverInput" accept="image/*">
+        <button class="icon-btn" type="button" id="coverPickBtn">표지 사진 직접 넣기</button>
+        <button class="icon-btn danger hidden" type="button" id="coverClearBtn">표지 빼기</button>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn-secondary" id="bookCancelBtn">취소</button>
+      <button id="bookSaveBtn">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- 팝업: 사진 크게 보기 -->
+<div class="overlay lightbox hidden" id="lightbox"><img id="lightboxImg" alt=""></div>
+
 <script>
-  // ===== 1. Supabase 연결하기 =====
+  // ===== 1. Supabase 연결 =====
   // publishable key는 브라우저에 노출돼도 되는 공개 키예요.
   // 실제 접근 권한은 RLS 정책(자기 데이터만 보기)이 지켜줘요.
   const SUPABASE_URL = 'https://rhegdnemyhaffywayjyv.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_c25jBQKlzGxEBRLVAblmkQ_MPM2kIxS';
+  const PHOTO_BUCKET = 'reading-photos';
 
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-
   const $ = (id) => document.getElementById(id);
+  let currentUser = null;
 
-  // 사용자가 쓴 글을 화면에 넣기 전에 HTML 특수문자를 바꿔준다.
-  // (문장에 < 나 > 가 들어가도 깨지지 않고, 이상한 코드가 실행되지 않도록)
-  function escapeHtml(text) {
+  // ===== 2. 작은 도우미 함수들 =====
+
+  // 사용자가 쓴 글을 화면에 넣기 전에 HTML 특수문자를 바꿔준다 (화면 깨짐·코드 실행 방지)
+  function esc(text) {
     return String(text ?? '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
 
   function formatDate(iso) {
@@ -394,18 +533,101 @@
     alert(what + '에 실패했어요: ' + (error.message || JSON.stringify(error)));
   }
 
-  // ===== 2. 로그인 / 회원가입 / 로그아웃 =====
-  function showError(message) {
-    $('authError').textContent = message;
-    $('authError').style.display = 'block';
+  // "용기, #성장  관계" -> ['용기', '성장', '관계']
+  function parseTags(text) {
+    const tags = text.split(/[\s,]+/).map((t) => t.replace(/^#+/, '').trim()).filter(Boolean);
+    return [...new Set(tags)];
   }
 
-  function clearError() {
-    $('authError').style.display = 'none';
-    $('authError').textContent = '';
+  // 책 종류에 따라 입력칸 이름이 달라진다
+  const KINDS = {
+    literature: { name: '소설 · 에세이', quote: '와닿은 문장', meaning: '이 문장의 의미', thought: '나의 생각',
+                  quoteHint: '책에서 마음에 남은 문장을 그대로 옮겨 적어요',
+                  meaningHint: '작가가 말하려는 것은 무엇일까요? (선택)',
+                  thoughtHint: '왜 와닿았나요? 떠오른 경험이나 생각 (선택)' },
+    study:      { name: '공부 · 실용서', quote: '핵심 내용 / 문장', meaning: '요약 · 정리', thought: '적용할 점 · 내 생각',
+                  quoteHint: '중요한 문장이나 개념을 적어요',
+                  meaningHint: '내 말로 짧게 정리해요 (선택)',
+                  thoughtHint: '내 생활이나 일에 어떻게 써볼까요? (선택)' }
+  };
+
+  // 표지 이미지가 없는 책은 제목으로 색을 정해서 대신 표지를 만든다
+  const PLAIN_COLORS = ['#5b7c99', '#8a6d3b', '#6b8f71', '#9a5b5b', '#6d6a9c', '#4f7f84', '#a0703c', '#7a7a7a'];
+  function plainColor(title) {
+    let h = 0;
+    for (const ch of title) h = (h * 31 + ch.codePointAt(0)) >>> 0;
+    return PLAIN_COLORS[h % PLAIN_COLORS.length];
   }
+
+  // 책 하나의 표지 HTML. url이 있으면 이미지, 없으면 색 표지
+  function coverHtml(title, author, url) {
+    if (url) return '<div class="cover" style="background-image:url(\'' + esc(url) + '\')" role="img" aria-label="' + esc(title) + ' 표지"></div>';
+    return (
+      '<div class="cover plain" style="background-color:' + plainColor(title || '?') + '">' +
+        '<div class="t">' + esc(title || '제목') + '</div>' +
+        '<div class="a">' + esc(author || '') + '</div>' +
+      '</div>'
+    );
+  }
+
+  // http 주소의 표지는 https로 바꿔야 아이패드 Safari에서 보인다
+  function https(url) { return url ? url.replace(/^http:\/\//, 'https://') : null; }
+
+  // ===== 3. 사진: 줄여서 올리고, 볼 때는 잠깐만 유효한 주소로 =====
+
+  // 사진을 긴 쪽 1600px 이하 JPEG로 줄인다 (용량 절약, 업로드 빠르게)
+  async function shrinkImage(file, maxSide = 1600) {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    return new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.85));
+  }
+
+  // 사진을 내 폴더(<user id>/종류/...)에 올리고 저장 경로를 돌려준다
+  async function uploadPhoto(file, folder) {
+    const blob = await shrinkImage(file);
+    const path = currentUser.id + '/' + folder + '/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.jpg';
+    const { error } = await sb.storage.from(PHOTO_BUCKET).upload(path, blob, { contentType: 'image/jpeg' });
+    if (error) throw error;
+    return path;
+  }
+
+  async function removePhotos(paths) {
+    const list = paths.filter(Boolean);
+    if (list.length) await sb.storage.from(PHOTO_BUCKET).remove(list);
+  }
+
+  // 비공개 사진은 1시간짜리 임시 주소로 보여준다. 한 번 받은 주소는 기억해서 재사용
+  const signedCache = {};
+  async function signedUrls(paths) {
+    const need = [...new Set(paths.filter((p) => p && !signedCache[p]))];
+    if (need.length) {
+      const { data } = await sb.storage.from(PHOTO_BUCKET).createSignedUrls(need, 3600);
+      (data || []).forEach((d) => { if (d.signedUrl) signedCache[d.path] = d.signedUrl; });
+    }
+    return signedCache;
+  }
+
+  async function coverUrlOf(book) {
+    if (book.cover_path) return (await signedUrls([book.cover_path]))[book.cover_path] || null;
+    return book.cover_url;
+  }
+
+  function openLightbox(url) {
+    $('lightboxImg').src = url;
+    $('lightbox').classList.remove('hidden');
+  }
+  $('lightbox').addEventListener('click', () => $('lightbox').classList.add('hidden'));
+
+  // ===== 4. 로그인 / 회원가입 / 로그아웃 =====
+  function showError(message) { $('authError').textContent = message; $('authError').style.display = 'block'; }
+  function clearError() { $('authError').style.display = 'none'; $('authError').textContent = ''; }
 
   function showLoggedIn(user) {
+    currentUser = user;
     $('authSection').classList.add('hidden');
     $('appSection').classList.remove('hidden');
     $('userEmail').textContent = user.email;
@@ -413,6 +635,7 @@
   }
 
   function showLoggedOut() {
+    currentUser = null;
     $('authSection').classList.remove('hidden');
     $('appSection').classList.add('hidden');
     $('authEmail').value = '';
@@ -421,23 +644,15 @@
 
   $('signupBtn').addEventListener('click', async function () {
     clearError();
-    const { data, error } = await sb.auth.signUp({
-      email: $('authEmail').value.trim(),
-      password: $('authPassword').value
-    });
+    const { data, error } = await sb.auth.signUp({ email: $('authEmail').value.trim(), password: $('authPassword').value });
     if (error) return showError(error.message);
-    if (!data.session) {
-      return showError('가입 완료! 이메일 인증이 켜져있다면 메일함에서 인증 후 로그인해주세요.');
-    }
+    if (!data.session) return showError('가입 완료! 이메일 인증이 켜져있다면 메일함에서 인증 후 로그인해주세요.');
     showLoggedIn(data.user);
   });
 
   $('loginBtn').addEventListener('click', async function () {
     clearError();
-    const { data, error } = await sb.auth.signInWithPassword({
-      email: $('authEmail').value.trim(),
-      password: $('authPassword').value
-    });
+    const { data, error } = await sb.auth.signInWithPassword({ email: $('authEmail').value.trim(), password: $('authPassword').value });
     if (error) return showError(error.message);
     showLoggedIn(data.user);
   });
@@ -448,89 +663,254 @@
     showLoggedOut();
   });
 
-  // ===== 3. 화면 전환 (주소 뒤 #book/12 로 어떤 책을 보는지 기억) =====
-  // 주소에 책 번호를 남겨두면 새로고침하거나 '뒤로 가기'를 눌러도 같은 화면이 나와요.
-  let currentBook = null;
-
+  // ===== 5. 화면 전환 =====
+  // 주소 뒤에 지금 화면을 적어둔다:  #(책장)  #topics  #topics/용기  #book/12
+  // 새로고침하거나 '뒤로 가기'를 눌러도 같은 화면이 나와요.
   function route() {
-    const match = location.hash.match(/^#book\/(\d+)$/);
-    if (match) {
-      openBook(Number(match[1]));
-    } else {
-      showLibrary();
-    }
+    if (!currentUser) return;
+    const hash = decodeURIComponent(location.hash);
+    const book = hash.match(/^#book\/(\d+)$/);
+    const topic = hash.match(/^#topics(?:\/(.+))?$/);
+
+    ['shelfView', 'topicsView', 'bookView'].forEach((id) => $(id).classList.add('hidden'));
+    $('tabs').classList.toggle('hidden', !!book);
+    document.querySelectorAll('#tabs a').forEach((a) => a.classList.toggle('active', a.dataset.tab === (topic ? 'topics' : 'shelf')));
+
+    if (book) openBook(Number(book[1]));
+    else if (topic) showTopics(topic[1] || null);
+    else showShelf();
+    window.scrollTo(0, 0);
   }
 
   window.addEventListener('hashchange', route);
+  $('backBtn').addEventListener('click', () => history.length > 1 ? history.back() : (location.hash = ''));
 
-  $('backBtn').addEventListener('click', function () {
-    location.hash = '';
-  });
+  // ===== 6. 책장 =====
+  async function showShelf() {
+    $('shelfView').classList.remove('hidden');
 
-  // ===== 4. 내 서재: 책 목록 =====
-  function showLibrary() {
-    currentBook = null;
-    $('bookView').classList.add('hidden');
-    $('libraryView').classList.remove('hidden');
-    loadBooks();
-  }
-
-  async function loadBooks() {
     // 책마다 기록한 문장 수도 같이 가져온다: passages(count)
     const { data, error } = await sb
       .from('books')
-      .select('id, title, author, created_at, passages(count)')
+      .select('id, title, author, cover_url, cover_path, created_at, passages(count)')
       .order('created_at', { ascending: false });
 
     if (error) {
       console.error(error);
-      $('bookList').innerHTML = '<div class="empty">불러오기에 실패했어요 😢</div>';
+      $('shelf').innerHTML = '<div class="empty">불러오기에 실패했어요 😢</div>';
       return;
     }
 
-    if (data.length === 0) {
-      $('bookList').innerHTML = '<div class="empty">아직 추가한 책이 없어요. 지금 읽고 있는 책을 추가해보세요.</div>';
-      return;
-    }
+    await signedUrls(data.map((b) => b.cover_path));
 
-    $('bookList').innerHTML = data.map(function (book) {
+    const addSlot =
+      '<button class="slot add-slot" id="addBookSlot" type="button">' +
+        '<div class="cover">+<br>책 추가</div>' +
+        '<div class="slot-count"></div>' +
+      '</button>';
+
+    $('shelf').innerHTML = addSlot + data.map(function (book) {
       const count = book.passages[0]?.count ?? 0;
+      const url = book.cover_path ? signedCache[book.cover_path] : book.cover_url;
       return (
-        '<a class="book" href="#book/' + book.id + '">' +
-          '<div>' +
-            '<div class="book-title">' + escapeHtml(book.title) + '</div>' +
-            (book.author ? '<div class="book-author">' + escapeHtml(book.author) + '</div>' : '') +
-          '</div>' +
-          '<div class="book-count">문장 ' + count + '개</div>' +
+        '<a class="slot" href="#book/' + book.id + '" title="' + esc(book.title) + '">' +
+          coverHtml(book.title, book.author, url) +
+          '<div class="slot-count">' + (count ? '문장 ' + count : '') + '</div>' +
         '</a>'
       );
     }).join('');
+
+    $('addBookSlot').addEventListener('click', () => openBookModal(null));
+    fillShelfRow();
   }
 
-  $('addBookBtn').addEventListener('click', async function () {
-    const title = $('bookTitle').value.trim();
-    const author = $('bookAuthor').value.trim();
-    if (!title) return alert('책 제목을 입력해주세요!');
+  // 마지막 줄이 꽉 차지 않으면 빈 칸을 채워서 선반 나무판이 끝까지 이어지게 한다
+  function fillShelfRow() {
+    const shelf = $('shelf');
+    shelf.querySelectorAll('.filler').forEach((f) => f.remove());
+    const columns = getComputedStyle(shelf).gridTemplateColumns.split(' ').length;
+    const count = shelf.querySelectorAll('.slot').length;
+    const missing = (columns - (count % columns)) % columns;
+    for (let i = 0; i < missing; i++) {
+      const f = document.createElement('div');
+      f.className = 'slot filler';
+      shelf.appendChild(f);
+    }
+  }
+  window.addEventListener('resize', () => { if (!$('shelfView').classList.contains('hidden')) fillShelfRow(); });
 
-    this.disabled = true;
-    // user_id는 DB가 로그인한 사람으로 자동으로 채워준다
-    const { data, error } = await sb
-      .from('books')
-      .insert({ title: title, author: author || null })
-      .select()
-      .single();
-    this.disabled = false;
+  // ===== 7. 책 추가 / 정보 바꾸기 팝업 =====
+  let modalBook = null;        // 수정 중인 책 (새 책이면 null)
+  let modalCoverUrl = null;    // 검색에서 고른 표지 주소
+  let modalCoverFile = null;   // 직접 넣은 표지 사진
+  let modalCoverPathKept = null; // 수정할 때 원래 있던 직접 찍은 표지
 
-    if (error) return failAlert('책 추가', error);
+  function openBookModal(book) {
+    modalBook = book;
+    modalCoverUrl = book ? book.cover_url : null;
+    modalCoverPathKept = book ? book.cover_path : null;
+    modalCoverFile = null;
 
-    $('bookTitle').value = '';
-    $('bookAuthor').value = '';
-    location.hash = 'book/' + data.id; // 추가한 책으로 바로 들어간다
+    $('bookModalTitle').textContent = book ? '책 정보 바꾸기' : '책 추가';
+    $('searchInput').value = book ? book.title : '';
+    $('bookTitle').value = book ? book.title : '';
+    $('bookAuthor').value = book ? (book.author || '') : '';
+    document.querySelector('input[name=kind][value=' + (book ? book.kind : 'literature') + ']').checked = true;
+    $('searchResults').classList.add('hidden');
+    $('searchResults').innerHTML = '';
+    renderModalCover();
+
+    $('bookModal').classList.remove('hidden');
+    if (!book) $('searchInput').focus();
+  }
+
+  function closeBookModal() { $('bookModal').classList.add('hidden'); }
+
+  async function renderModalCover() {
+    let url = modalCoverUrl;
+    if (modalCoverFile) url = URL.createObjectURL(modalCoverFile);
+    else if (modalCoverPathKept) url = (await signedUrls([modalCoverPathKept]))[modalCoverPathKept];
+    $('modalCover').innerHTML = coverHtml($('bookTitle').value.trim(), $('bookAuthor').value.trim(), url);
+    $('coverClearBtn').classList.toggle('hidden', !url);
+  }
+
+  $('bookTitle').addEventListener('input', renderModalCover);
+  $('bookAuthor').addEventListener('input', renderModalCover);
+  $('bookCancelBtn').addEventListener('click', closeBookModal);
+  $('bookModal').addEventListener('click', (e) => { if (e.target === $('bookModal')) closeBookModal(); });
+
+  $('coverPickBtn').addEventListener('click', () => $('coverInput').click());
+  $('coverInput').addEventListener('change', function () {
+    if (!this.files[0]) return;
+    modalCoverFile = this.files[0];
+    modalCoverUrl = null;
+    modalCoverPathKept = null;
+    this.value = '';
+    renderModalCover();
+  });
+  $('coverClearBtn').addEventListener('click', function () {
+    modalCoverFile = null; modalCoverUrl = null; modalCoverPathKept = null;
+    renderModalCover();
   });
 
-  // ===== 5. 책 한 권: 문장 기록 =====
+  // --- 책 검색 ---
+  // 1순위: 카카오 책 검색 (Supabase Edge Function 'book-search'가 설치돼 있을 때, 한국 책 표지가 잘 나옴)
+  // 2순위: Google Books (따로 설정 없이 바로 쓸 수 있음)
+  let kakaoAvailable = true;
+
+  async function searchBooks(query) {
+    if (kakaoAvailable) {
+      try {
+        const { data, error } = await sb.functions.invoke('book-search', { body: { query } });
+        if (!error && data && Array.isArray(data.books)) {
+          if (data.books.length) return data.books;
+        } else {
+          kakaoAvailable = false; // 함수가 없으면 이번 접속 동안은 다시 시도하지 않는다
+        }
+      } catch (e) {
+        kakaoAvailable = false;
+      }
+    }
+
+    const res = await fetch('https://www.googleapis.com/books/v1/volumes?maxResults=20&printType=books&q=' + encodeURIComponent(query));
+    if (!res.ok) throw new Error('검색 서버 응답 ' + res.status);
+    const json = await res.json();
+    return (json.items || []).map((it) => {
+      const v = it.volumeInfo || {};
+      const img = v.imageLinks && (v.imageLinks.thumbnail || v.imageLinks.smallThumbnail);
+      return { title: v.title + (v.subtitle ? ': ' + v.subtitle : ''), author: (v.authors || []).join(', '), cover: https(img) };
+    });
+  }
+
+  let lastResults = [];
+
+  async function runSearch() {
+    const q = $('searchInput').value.trim();
+    if (!q) return;
+    const box = $('searchResults');
+    box.classList.remove('hidden');
+    box.innerHTML = '<div class="empty" style="grid-column:1/-1">찾는 중...</div>';
+    $('searchBtn').disabled = true;
+    try {
+      lastResults = await searchBooks(q);
+      // 표지가 있는 책을 앞쪽에
+      lastResults.sort((a, b) => (b.cover ? 1 : 0) - (a.cover ? 1 : 0));
+      box.innerHTML = lastResults.length
+        ? lastResults.map((b, i) =>
+            '<button type="button" class="result" data-i="' + i + '">' +
+              coverHtml(b.title, b.author, b.cover) +
+              '<div class="rt">' + esc(b.title) + '</div>' +
+              '<div class="ra">' + esc(b.author) + '</div>' +
+            '</button>').join('')
+        : '<div class="empty" style="grid-column:1/-1">검색 결과가 없어요. 아래에 직접 적어주세요.</div>';
+    } catch (e) {
+      console.error(e);
+      box.innerHTML = '<div class="empty" style="grid-column:1/-1">검색하지 못했어요. 잠시 뒤 다시 하거나, 아래에 직접 적어주세요.</div>';
+    }
+    $('searchBtn').disabled = false;
+  }
+
+  $('searchBtn').addEventListener('click', runSearch);
+  $('searchInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') runSearch(); });
+
+  $('searchResults').addEventListener('click', function (e) {
+    const btn = e.target.closest('.result');
+    if (!btn) return;
+    const b = lastResults[Number(btn.dataset.i)];
+    document.querySelectorAll('.result').forEach((r) => r.classList.toggle('selected', r === btn));
+    $('bookTitle').value = b.title;
+    $('bookAuthor').value = b.author;
+    modalCoverUrl = b.cover;
+    modalCoverFile = null;
+    modalCoverPathKept = null;
+    renderModalCover();
+  });
+
+  // --- 저장 ---
+  $('bookSaveBtn').addEventListener('click', async function () {
+    const title = $('bookTitle').value.trim();
+    if (!title) return alert('책 제목을 입력해주세요!');
+
+    const btn = this;
+    btn.disabled = true;
+    btn.textContent = '저장 중...';
+
+    try {
+      const oldPath = modalBook ? modalBook.cover_path : null;
+      let coverPath = modalCoverPathKept;
+      if (modalCoverFile) coverPath = await uploadPhoto(modalCoverFile, 'covers');
+
+      const row = {
+        title: title,
+        author: $('bookAuthor').value.trim() || null,
+        kind: document.querySelector('input[name=kind]:checked').value,
+        cover_url: coverPath ? null : modalCoverUrl,
+        cover_path: coverPath
+      };
+
+      const query = modalBook
+        ? sb.from('books').update(row).eq('id', modalBook.id)
+        : sb.from('books').insert(row); // user_id는 DB가 로그인한 사람으로 자동으로 채운다
+      const { data, error } = await query.select().single();
+      if (error) throw error;
+
+      if (oldPath && oldPath !== coverPath) await removePhotos([oldPath]); // 바뀐 옛 표지 사진은 지운다
+
+      closeBookModal();
+      if (modalBook) openBook(data.id);
+      else location.hash = 'book/' + data.id; // 새 책으로 바로 들어간다
+    } catch (e) {
+      failAlert('저장', e);
+    }
+
+    btn.disabled = false;
+    btn.textContent = '저장';
+  });
+
+  // ===== 8. 책 한 권 =====
+  let currentBook = null;
+
   async function openBook(bookId) {
-    $('libraryView').classList.add('hidden');
     $('bookView').classList.remove('hidden');
     $('passageList').innerHTML = '<div class="empty">불러오는 중...</div>';
 
@@ -543,15 +923,101 @@
     }
 
     currentBook = data;
+    const k = KINDS[data.kind] || KINDS.literature;
+
+    $('bookViewCover').innerHTML = coverHtml(data.title, data.author, await coverUrlOf(data));
     $('bookViewTitle').textContent = data.title;
     $('bookViewAuthor').textContent = data.author || '';
+    $('bookViewKind').textContent = k.name;
+
+    // 책 종류에 맞게 입력칸 이름 바꾸기
+    $('formTitle').textContent = data.kind === 'study' ? '배운 것 기록하기' : '와닿은 문장 기록하기';
+    $('quoteLabel').textContent = k.quote;
+    $('meaningLabel').textContent = k.meaning;
+    $('thoughtLabel').textContent = k.thought;
+    $('quoteInput').placeholder = k.quoteHint;
+    $('meaningInput').placeholder = k.meaningHint;
+    $('thoughtInput').placeholder = k.thoughtHint;
+
     loadPassages();
   }
 
-  // currentPassages: 마지막으로 불러온 문장 목록 (수정 모드 전환 때 재사용)
-  // editingId: 지금 수정 중인 문장의 id
+  $('editBookBtn').addEventListener('click', () => openBookModal(currentBook));
+
+  $('deleteBookBtn').addEventListener('click', async function () {
+    if (!confirm('"' + currentBook.title + '"을(를) 삭제할까요?\n기록한 문장과 사진도 모두 함께 지워지고, 되돌릴 수 없어요.')) return;
+
+    // 지우기 전에 이 책에 딸린 사진 경로를 모아둔다
+    const { data: ps } = await sb.from('passages').select('photo_path').eq('book_id', currentBook.id);
+    const { error } = await sb.from('books').delete().eq('id', currentBook.id);
+    if (error) return failAlert('삭제', error);
+
+    await removePhotos([currentBook.cover_path, ...(ps || []).map((p) => p.photo_path)]);
+    location.hash = '';
+  });
+
+  // --- 새 기록의 페이지 사진 ---
+  let newPhotoFile = null;
+
+  function setNewPhoto(file) {
+    newPhotoFile = file;
+    $('photoPreview').classList.toggle('hidden', !file);
+    $('photoClearBtn').classList.toggle('hidden', !file);
+    if (file) $('photoPreview').src = URL.createObjectURL(file);
+  }
+
+  $('photoPickBtn').addEventListener('click', () => $('photoInput').click());
+  $('photoInput').addEventListener('change', function () {
+    if (this.files[0]) setNewPhoto(this.files[0]);
+    this.value = '';
+  });
+  $('photoClearBtn').addEventListener('click', () => setNewPhoto(null));
+
+  // --- 기록 저장 ---
+  $('savePassageBtn').addEventListener('click', async function () {
+    const quote = $('quoteInput').value.trim();
+    if (!quote) return alert('내용을 입력해주세요!');
+
+    const btn = this;
+    btn.disabled = true;
+    btn.textContent = '저장 중...';
+
+    try {
+      const photoPath = newPhotoFile ? await uploadPhoto(newPhotoFile, 'pages') : null;
+      const { error } = await sb.from('passages').insert({
+        book_id: currentBook.id,
+        quote: quote,
+        page: $('pageInput').value.trim() || null,
+        meaning: $('meaningInput').value.trim() || null,
+        thought: $('thoughtInput').value.trim() || null,
+        tags: parseTags($('tagsInput').value),
+        photo_path: photoPath
+      });
+      if (error) {
+        await removePhotos([photoPath]);
+        throw error;
+      }
+
+      ['quoteInput', 'pageInput', 'meaningInput', 'thoughtInput', 'tagsInput'].forEach((id) => ($(id).value = ''));
+      setNewPhoto(null);
+      loadPassages();
+    } catch (e) {
+      failAlert('저장', e);
+    }
+
+    btn.disabled = false;
+    btn.textContent = '저장하기';
+  });
+
+  // ===== 9. 기록 카드 (책 화면, 주제별 화면 함께 사용) =====
+  // currentPassages: 마지막으로 불러온 기록들 (수정 모드 전환 때 재사용)
+  // editingId: 지금 수정 중인 기록의 id
   let currentPassages = [];
   let editingId = null;
+  let editPhotoFile = null;
+  let editPhotoRemove = false;
+  let passagesTarget = null; // 지금 카드가 그려지는 곳 ('passageList' 또는 'topicPassages')
+  let reloadPassages = null; // 저장/삭제 후 목록을 다시 불러오는 함수
 
   async function loadPassages() {
     const { data, error } = await sb
@@ -566,35 +1032,50 @@
       return;
     }
 
+    $('passageCount').textContent = '기록 ' + data.length + '개';
+    passagesTarget = 'passageList';
+    reloadPassages = loadPassages;
     editingId = null;
-    renderPassages(data);
+    await renderPassages(data);
   }
 
-  function renderPassages(passages) {
+  async function renderPassages(passages) {
     currentPassages = passages;
-    $('passageCount').textContent = '기록한 문장 ' + passages.length + '개';
+    const box = $(passagesTarget);
+    const showBook = passagesTarget === 'topicPassages';
 
     if (passages.length === 0) {
-      $('passageList').innerHTML = '<div class="empty">아직 기록한 문장이 없어요.</div>';
+      box.innerHTML = '<div class="empty">아직 기록이 없어요.</div>';
       return;
     }
 
-    $('passageList').innerHTML = passages.map(function (p) {
-      const meta = formatDate(p.created_at) + (p.page ? ' · ' + escapeHtml(p.page) + '쪽' : '');
+    const urls = await signedUrls(passages.map((p) => p.photo_path));
+
+    box.innerHTML = passages.map(function (p) {
+      const book = showBook ? p.books : currentBook;
+      const k = KINDS[book?.kind] || KINDS.literature;
+      const meta =
+        (showBook ? '<a href="#book/' + p.book_id + '">' + esc(book.title) + '</a> · ' : '') +
+        formatDate(p.created_at) + (p.page ? ' · ' + esc(p.page) + '쪽' : '');
 
       // 수정 중인 카드
       if (p.id === editingId) {
+        const photoUrl = editPhotoFile ? URL.createObjectURL(editPhotoFile) : (!editPhotoRemove && urls[p.photo_path]);
         return (
           '<div class="passage">' +
             '<div class="passage-top"><span>' + meta + '</span></div>' +
-            '<label>문장 / 구절</label>' +
-            '<textarea class="quote-input" data-field="quote">' + escapeHtml(p.quote) + '</textarea>' +
-            '<label>쪽</label>' +
-            '<input data-field="page" value="' + escapeHtml(p.page) + '">' +
-            '<label>이 문장의 의미</label>' +
-            '<textarea data-field="meaning">' + escapeHtml(p.meaning) + '</textarea>' +
-            '<label>나의 생각</label>' +
-            '<textarea data-field="thought">' + escapeHtml(p.thought) + '</textarea>' +
+            '<label>' + k.quote + '</label>' +
+            '<textarea class="quote-input" data-field="quote">' + esc(p.quote) + '</textarea>' +
+            '<label>쪽</label><input data-field="page" value="' + esc(p.page) + '">' +
+            '<label>' + k.meaning + '</label><textarea data-field="meaning">' + esc(p.meaning) + '</textarea>' +
+            '<label>' + k.thought + '</label><textarea data-field="thought">' + esc(p.thought) + '</textarea>' +
+            '<label>주제 태그</label><input data-field="tags" value="' + esc((p.tags || []).join(' ')) + '">' +
+            '<label>페이지 사진</label>' +
+            '<div class="photo-pick">' +
+              '<input type="file" accept="image/*" data-edit-photo>' +
+              '<button class="icon-btn" type="button" data-pick-photo>' + (photoUrl ? '사진 바꾸기' : '사진 넣기') + '</button>' +
+              (photoUrl ? '<img class="photo-thumb" src="' + esc(photoUrl) + '" alt=""><button class="icon-btn danger" type="button" data-drop-photo>빼기</button>' : '') +
+            '</div>' +
             '<div class="actions">' +
               '<button class="icon-btn" data-cancel="' + p.id + '">취소</button>' +
               '<button data-save="' + p.id + '">저장</button>' +
@@ -613,97 +1094,161 @@
               '<button class="icon-btn danger" data-delete="' + p.id + '">삭제</button>' +
             '</div>' +
           '</div>' +
-          '<blockquote>' + escapeHtml(p.quote) + '</blockquote>' +
-          (p.meaning ? '<div class="note-label">의미</div><div class="note-text">' + escapeHtml(p.meaning) + '</div>' : '') +
-          (p.thought ? '<div class="note-label">나의 생각</div><div class="note-text">' + escapeHtml(p.thought) + '</div>' : '') +
+          '<blockquote>' + esc(p.quote) + '</blockquote>' +
+          (p.meaning ? '<div class="note-label">' + k.meaning + '</div><div class="note-text">' + esc(p.meaning) + '</div>' : '') +
+          (p.thought ? '<div class="note-label">' + k.thought + '</div><div class="note-text">' + esc(p.thought) + '</div>' : '') +
+          (p.photo_path && urls[p.photo_path] ? '<img class="passage-photo" src="' + esc(urls[p.photo_path]) + '" data-zoom alt="페이지 사진">' : '') +
+          ((p.tags || []).length
+            ? '<div class="tag-list">' + p.tags.map((t) => '<a class="tag" href="#topics/' + encodeURIComponent(t) + '">#' + esc(t) + '</a>').join('') + '</div>'
+            : '') +
         '</div>'
       );
     }).join('');
   }
 
-  $('savePassageBtn').addEventListener('click', async function () {
-    const quote = $('quoteInput').value.trim();
-    if (!quote) return alert('문장을 입력해주세요!');
-
-    this.disabled = true;
-    this.textContent = '저장 중...';
-    const { error } = await sb.from('passages').insert({
-      book_id: currentBook.id,
-      quote: quote,
-      page: $('pageInput').value.trim() || null,
-      meaning: $('meaningInput').value.trim() || null,
-      thought: $('thoughtInput').value.trim() || null
-    });
-    this.disabled = false;
-    this.textContent = '저장하기';
-
-    if (error) return failAlert('저장', error);
-
-    ['quoteInput', 'pageInput', 'meaningInput', 'thoughtInput'].forEach((id) => ($(id).value = ''));
-    loadPassages();
-  });
-
-  // 문장 카드의 수정/삭제 버튼 (이벤트 위임: 부모에 리스너 하나만 단다)
-  $('passageList').addEventListener('click', async function (e) {
+  // 카드의 버튼들 (이벤트 위임: 부모에 리스너 하나만 단다). 두 화면이 같은 처리를 쓴다.
+  async function onPassageClick(e) {
     const t = e.target;
+    const card = t.closest('.passage');
+
+    if (t.dataset.zoom !== undefined && t.tagName === 'IMG') return openLightbox(t.src);
 
     if (t.dataset.edit) {
       editingId = Number(t.dataset.edit);
-      renderPassages(currentPassages);
-      return;
+      editPhotoFile = null;
+      editPhotoRemove = false;
+      return renderPassages(currentPassages);
     }
 
     if (t.dataset.cancel) {
       editingId = null;
-      renderPassages(currentPassages);
-      return;
+      return renderPassages(currentPassages);
+    }
+
+    if (t.dataset.pickPhoto !== undefined) return card.querySelector('[data-edit-photo]').click();
+
+    if (t.dataset.dropPhoto !== undefined) {
+      editPhotoFile = null;
+      editPhotoRemove = true;
+      return renderPassages(keepTyping(card));
     }
 
     if (t.dataset.save) {
-      const card = t.closest('.passage');
+      const id = Number(t.dataset.save);
+      const p = currentPassages.find((x) => x.id === id);
       const get = (f) => card.querySelector('[data-field="' + f + '"]').value.trim();
-      const quote = get('quote');
-      if (!quote) return alert('문장을 입력해주세요!');
+      if (!get('quote')) return alert('내용을 입력해주세요!');
 
       t.disabled = true;
-      const { error } = await sb
-        .from('passages')
-        .update({
-          quote: quote,
+      try {
+        let photoPath = p.photo_path;
+        if (editPhotoFile) photoPath = await uploadPhoto(editPhotoFile, 'pages');
+        else if (editPhotoRemove) photoPath = null;
+
+        const { error } = await sb.from('passages').update({
+          quote: get('quote'),
           page: get('page') || null,
           meaning: get('meaning') || null,
-          thought: get('thought') || null
-        })
-        .eq('id', Number(t.dataset.save));
+          thought: get('thought') || null,
+          tags: parseTags(get('tags')),
+          photo_path: photoPath
+        }).eq('id', id);
+        if (error) throw error;
 
-      if (error) {
+        if (p.photo_path && p.photo_path !== photoPath) await removePhotos([p.photo_path]);
+        editingId = null;
+        reloadPassages();
+      } catch (err) {
         t.disabled = false;
-        return failAlert('수정', error);
+        failAlert('수정', err);
       }
-      loadPassages();
       return;
     }
 
     if (t.dataset.delete) {
-      if (!confirm('이 문장을 삭제할까요? 되돌릴 수 없어요.')) return;
+      if (!confirm('이 기록을 삭제할까요? 되돌릴 수 없어요.')) return;
+      const p = currentPassages.find((x) => x.id === Number(t.dataset.delete));
       t.disabled = true;
-      const { error } = await sb.from('passages').delete().eq('id', Number(t.dataset.delete));
+      const { error } = await sb.from('passages').delete().eq('id', p.id);
       if (error) {
         t.disabled = false;
         return failAlert('삭제', error);
       }
-      loadPassages();
+      await removePhotos([p.photo_path]);
+      reloadPassages();
     }
+  }
+
+  // 수정 중에 사진을 바꿔서 카드를 다시 그릴 때, 이미 고쳐 쓴 글이 사라지지 않게 잠깐 반영해둔다
+  function keepTyping(card) {
+    const get = (f) => card.querySelector('[data-field="' + f + '"]').value;
+    return currentPassages.map((x) => x.id !== editingId ? x : {
+      ...x, quote: get('quote'), page: get('page'), meaning: get('meaning'), thought: get('thought'), tags: parseTags(get('tags'))
+    });
+  }
+
+  async function onPassageChange(e) {
+    if (e.target.dataset.editPhoto === undefined || !e.target.files[0]) return;
+    editPhotoFile = e.target.files[0];
+    editPhotoRemove = false;
+    renderPassages(keepTyping(e.target.closest('.passage')));
+  }
+
+  ['passageList', 'topicPassages'].forEach((id) => {
+    $(id).addEventListener('click', onPassageClick);
+    $(id).addEventListener('change', onPassageChange);
   });
 
-  $('deleteBookBtn').addEventListener('click', async function () {
-    if (!confirm('"' + currentBook.title + '"을(를) 삭제할까요?\n기록한 문장도 모두 함께 지워지고, 되돌릴 수 없어요.')) return;
-    const { error } = await sb.from('books').delete().eq('id', currentBook.id);
-    if (error) return failAlert('삭제', error);
-    location.hash = '';
-  });
+  // ===== 10. 주제별 =====
+  async function showTopics(selectedTag) {
+    $('topicsView').classList.remove('hidden');
 
-  // ===== 6. 시작: 로그인 상태 확인 =====
+    // 모든 기록의 태그를 모아서 몇 번 쓰였는지 센다
+    const { data, error } = await sb.from('passages').select('tags');
+    if (error) {
+      console.error(error);
+      $('tagChips').innerHTML = '<div class="empty">불러오기에 실패했어요 😢</div>';
+      return;
+    }
+
+    const counts = {};
+    data.forEach((p) => (p.tags || []).forEach((t) => (counts[t] = (counts[t] || 0) + 1)));
+    const tags = Object.keys(counts).sort((a, b) => counts[b] - counts[a] || a.localeCompare(b, 'ko'));
+
+    if (tags.length === 0) {
+      $('tagChips').innerHTML = '';
+      $('topicPassages').innerHTML = '<div class="empty">아직 태그를 단 기록이 없어요.<br>기록할 때 <b>주제 태그</b>를 적으면 여기서 주제별로 모아볼 수 있어요.</div>';
+      return;
+    }
+
+    $('tagChips').innerHTML = tags.map((t) =>
+      '<a class="chip' + (t === selectedTag ? ' active' : '') + '" href="#topics/' + encodeURIComponent(t) + '">#' + esc(t) + '<small>' + counts[t] + '</small></a>'
+    ).join('');
+
+    if (!selectedTag) {
+      $('topicPassages').innerHTML = '<div class="empty">위에서 주제를 고르면 여러 책의 기록이 한곳에 모여요.</div>';
+      return;
+    }
+
+    reloadPassages = () => showTopics(selectedTag);
+    passagesTarget = 'topicPassages';
+    editingId = null;
+
+    const res = await sb
+      .from('passages')
+      .select('*, books(id, title, kind)')
+      .contains('tags', [selectedTag])
+      .order('created_at', { ascending: false });
+
+    if (res.error) {
+      console.error(res.error);
+      $('topicPassages').innerHTML = '<div class="empty">불러오기에 실패했어요 😢</div>';
+      return;
+    }
+    await renderPassages(res.data);
+  }
+
+  // ===== 11. 시작: 로그인 상태 확인 =====
   (async function () {
     const { data } = await sb.auth.getSession();
     if (data.session) showLoggedIn(data.session.user);
